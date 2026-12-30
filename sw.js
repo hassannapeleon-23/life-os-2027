@@ -1,4 +1,4 @@
-const CACHE = 'lifeos-2027-v8';
+const CACHE = 'lifeos-2027-v9';
 const ASSETS = ['./', './index.html', './manifest.json', './inter.woff2', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
