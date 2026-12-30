@@ -613,6 +613,12 @@ input.i::placeholder{color:var(--dim2)}
 
 /* ---- final polish ---- */
 .chips{flex-wrap:wrap;overflow:visible}
+@media (min-width:760px){
+  #s-vault.on{display:grid;width:100%;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}
+  #s-vault.on > *{width:auto;max-width:none;margin-bottom:0}
+  #s-vault.on > *:first-child{grid-column:1;grid-row:1;position:sticky;top:80px}
+  #s-vault.on > *:not(:first-child){grid-column:2;grid-row:auto}
+}
 @media (min-width:900px){
   .screen.on > .hstack{grid-column:1 / -1;max-width:420px}
   .bodystage{max-height:400px}
