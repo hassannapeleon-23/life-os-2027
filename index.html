@@ -920,7 +920,7 @@ Rules: answer in the language he writes in (English or Egyptian Arabic). Be dire
 function coachModelOptions() {
   const c = coach();
   const fallback = c.provider === 'gemini'
-    ? ['gemini-2.5-flash', 'gemini-2.5-pro']
+    ? ['gemini-helium', 'gemini-3.8-flash', 'gemini-4-neon']
     : ['deepseek-flash', 'deepseek-v4-pro'];
   const list = (c.models && c.models.length) ? c.models : fallback;
   return list.map(m => `<option value="${esc(m)}" ${m === c.model ? 'selected' : ''}>${esc(m)}</option>`).join('');
@@ -959,7 +959,7 @@ function sheetCoach() {
       const list = await coachListModels(c2);
       if (!list.length) throw new Error('No usable models returned');
       c2.models = list;
-      if (!list.includes(c2.model)) c2.model = list.find(m => /flash/.test(m)) || list[0];
+      if (!list.includes(c2.model)) c2.model = pickModel(list);
       save();
       $('#cModel').innerHTML = coachModelOptions();
       toast(list.length + ' models found');
@@ -976,6 +976,17 @@ function sheetCoach() {
     c2.model = $('#cModel').value;
     save(); closeSheet(); toast(c2.key ? 'Coach connected' : 'Key cleared'); render();
   });
+}
+function pickModel(list) {
+  const rank = n => {
+    if (/helium/.test(n)) return 100;
+    const m = String(n).match(/gemini-(\d+(?:\.\d+)?)-flash/);
+    if (m) return 50 + parseFloat(m[1]);
+    if (/flash/.test(n)) return 40;
+    if (/neon/.test(n)) return 30;
+    return 10;
+  };
+  return list.slice().sort((a, b) => rank(b) - rank(a))[0];
 }
 async function coachListModels(c) {
   if (c.provider === 'gemini') {
