@@ -616,6 +616,20 @@ input.i::placeholder{color:var(--dim2)}
   .bodystage{max-height:400px}
   .bodymap-card{grid-template-columns:320px minmax(0,1fr)}
 }
+
+/* ---- desktop muscle map: compact, content-sized ---- */
+.bodyinfo{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+@media (min-width:900px){
+  .bodymap-card{grid-template-columns:auto minmax(0,1fr);column-gap:36px;align-items:start;row-gap:0}
+  .bodymap-card > .between{grid-column:1 / -1}
+  .bodymap-card > .bodystage{grid-column:1;grid-row:2;margin:0;max-height:none;height:300px;display:flex;align-items:flex-start;justify-content:center;padding-top:4px}
+  .bodymap-card > .bodystage svg{height:300px;width:auto;max-height:none}
+  .bodymap-card > .bodyinfo{grid-column:2;grid-row:2;margin-top:8px;align-self:center;justify-content:flex-start;gap:14px;padding-bottom:0}
+  .bodymap-card .bodyinfo .sub{text-align:left}
+  .bodyinfo-foot{display:flex;flex-direction:column}
+  .bodyinfo .divider{margin:0 0 12px}
+  .bodymap-card .legend{justify-content:flex-start;margin:0}
+}
 </style>
 </head>
 <body>
@@ -1753,16 +1767,20 @@ function bodyCard() {
       </div>
     </div>
     <div class="bodystage">${bodySVG(bodySide)}</div>
-    <div class="legend">
-      <span><i style="background:#FF5C5C"></i>last 2 days</span>
-      <span><i style="background:#E0B15C"></i>earlier this week</span>
-      <span><i style="background:rgba(255,255,255,.14)"></i>not hit</span>
+    <div class="bodyinfo">
+      <div class="legend">
+        <span><i style="background:#FF5C5C"></i>last 2 days</span>
+        <span><i style="background:#E0B15C"></i>earlier this week</span>
+        <span><i style="background:rgba(255,255,255,.14)"></i>not hit</span>
+      </div>
+      <div class="sub" id="musInfo" style="text-align:center;min-height:20px">${selMuscle ? muscleInfo(selMuscle) : 'Tap a muscle to see when you last trained it.'}</div>
+      <div class="bodyinfo-foot">
+        ${skipped.length
+          ? `<div class="divider"></div><div class="tiny" style="font-weight:700;color:var(--dim);margin-bottom:7px">Skipping this week</div>
+             <div class="musline">${skipped.map(m => `<span class="pill">${MUSCLES[m]}</span>`).join('')}</div>`
+          : `<div class="divider"></div><div class="tiny" style="color:var(--accent)">Every muscle hit this week.</div>`}
+      </div>
     </div>
-    <div class="sub" id="musInfo" style="margin-top:10px;text-align:center;min-height:20px">${selMuscle ? muscleInfo(selMuscle) : 'Tap a muscle to see when you last trained it.'}</div>
-    ${skipped.length
-      ? `<div class="divider"></div><div class="tiny" style="font-weight:700;color:var(--dim);margin-bottom:7px">Skipping this week</div>
-         <div class="musline">${skipped.map(m => `<span class="pill">${MUSCLES[m]}</span>`).join('')}</div>`
-      : `<div class="divider"></div><div class="tiny" style="color:#d9f99d">Every muscle hit this week.</div>`}
   </div>`;
 }
 function sheetMuscles(id) {
@@ -1802,7 +1820,9 @@ function renderTrain() {
   const weekSessions = days.reduce((a, k) => a + workoutsOn(k).length, 0);
   const maxMin = Math.max(60, ...days.map(k => workoutsOn(k).reduce((b, w) => b + num(w.minutes), 0)));
   const recent = S.workouts.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 12);
-  const vol = S.workouts.reduce((a, w) => a + (w.exercises || []).reduce((b, e) => b + num(e.sets) * num(e.reps) * num(e.weight), 0), 0);
+  const vol = S.workouts.reduce((a, w) => a + (w.exercises || []).reduce((b, e) => b + num(e.sets) * num(e.reps) * (num(e.kg) || num(e.weight)), 0), 0);
+  const totalMin = S.workouts.reduce((a, w) => a + num(w.minutes), 0);
+  const hasVol = vol > 0;
 
   $('#s-train').innerHTML = `
   <div class="card glow">
@@ -1840,8 +1860,9 @@ function renderTrain() {
 
   <div class="grid2">
     <div class="card" style="margin:0;padding:14px">
-      <div class="tiny" style="font-weight:700;color:var(--dim)">All-time volume</div>
-      <div class="mid" style="margin-top:4px">${Math.round(vol).toLocaleString('en-US')}<span class="tiny"> kg</span></div>
+      <div class="tiny" style="font-weight:700;color:var(--dim)">${hasVol ? 'All-time volume' : 'Minutes trained'}</div>
+      <div class="mid" style="margin-top:4px">${hasVol ? Math.round(vol).toLocaleString('en-US') : Math.round(totalMin).toLocaleString('en-US')}<span class="tiny"> ${hasVol ? 'kg' : 'min'}</span></div>
+      ${hasVol ? '' : '<div class="tiny" style="margin-top:2px;color:var(--dim2)">no weights logged yet</div>'}
     </div>
     <div class="card" style="margin:0;padding:14px">
       <div class="tiny" style="font-weight:700;color:var(--dim)">Sessions logged</div>
@@ -1857,7 +1878,7 @@ function renderTrain() {
         <div class="grow">
           <div class="between"><div class="h2" style="font-size:14.5px">${WKIND[w.type] || 'Workout'}</div><span class="pill">${num(w.minutes)} min</span></div>
           <div class="tiny" style="margin-top:4px">${dayLabel(w.date)}${w.note ? ' · ' + esc(w.note) : ''} · ${num(w.burn) || burnOf(w)} kcal</div>
-          ${(w.exercises || []).length ? `<div class="tiny" style="margin-top:6px;color:var(--dim)">${w.exercises.map(e => `${esc(e.name)} ${num(e.sets)}×${num(e.reps)}${num(e.weight) ? ' @' + num(e.weight) + 'kg' : ''}`).join(' · ')}</div>` : ''}
+          ${(w.exercises || []).length ? `<div class="tiny" style="margin-top:6px;color:var(--dim)">${w.exercises.map(e => `${esc(e.name)} ${num(e.sets)}×${num(e.reps)}${(num(e.kg) || num(e.weight)) ? ' @' + (num(e.kg) || num(e.weight)) + 'kg' : ''}`).join(' · ')}</div>` : ''}
           <div class="musline">${workoutMuscles(w).map(m => `<span class="pill" style="font-size:10px;padding:3px 7px">${MUSCLES[m]}</span>`).join('')}
             <button class="chip" data-act="muscle-edit" data-id="${w.id}" style="padding:3px 9px;font-size:10.5px">edit</button></div>
         </div>
