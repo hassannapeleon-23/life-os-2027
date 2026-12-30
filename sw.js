@@ -1,5 +1,5 @@
-const CACHE = 'lifeos-2027-v1';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png'];
+const CACHE = 'lifeos-2027-v2';
+const ASSETS = ['./', './index.html', './manifest.json', './inter.woff2', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
