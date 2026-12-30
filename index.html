@@ -255,10 +255,10 @@ select.i{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmln
 .bodystage{position:relative;margin:8px auto 0;width:100%;max-width:250px}
 .bodystage::before{content:"";position:absolute;inset:8% 10% 6%;border-radius:50%;
   background:radial-gradient(circle at 50% 42%,rgba(139,92,246,.22),transparent 62%);filter:blur(14px)}
-.mus{fill:rgba(255,255,255,.055);stroke:rgba(255,255,255,.09);stroke-width:1;cursor:pointer;
+.mus{fill:rgba(255,255,255,.10);stroke:rgba(255,255,255,.17);stroke-width:1;cursor:pointer;
   transition:fill .55s var(--ease),filter .6s var(--ease),stroke .3s}
 .mus.sel{stroke:#fff;stroke-width:1.7}
-.base{fill:#181823;stroke:none;filter:drop-shadow(0 10px 24px rgba(0,0,0,.55))}
+.base{fill:#1e1e2b;stroke:none;filter:drop-shadow(0 10px 26px rgba(0,0,0,.55))}
 @keyframes bodyPulse{0%,100%{opacity:1}50%{opacity:.68}}
 .mus.hot{animation:bodyPulse 2.8s ease-in-out infinite}
 .legend{display:flex;gap:14px;justify-content:center;margin-top:4px;flex-wrap:wrap}
@@ -1040,7 +1040,7 @@ function paintBody() {
     const m = el.dataset.m, s = st[m];
     el.classList.toggle('sel', selMuscle === m);
     el.classList.remove('hot');
-    if (!s) { el.style.fill = 'rgba(255,255,255,.055)'; el.style.filter = 'none'; return; }
+    if (!s) { el.style.fill = 'rgba(255,255,255,.10)'; el.style.filter = 'none'; return; }
     const d = daysSince(s.last);
     if (d <= 2) {
       el.style.fill = 'url(#gHot)';
