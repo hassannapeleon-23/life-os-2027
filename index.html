@@ -310,6 +310,7 @@ select.i{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmln
   .screen.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
   .screen.on > *{margin-bottom:0!important}
   .screen.on > *:first-child{grid-column:1 / -1}
+  .screen.on > *:not(.card){grid-column:1 / -1}
   .card{padding:22px;transition:transform .35s var(--ease),border-color .35s,box-shadow .35s}
   .card:hover{border-color:rgba(255,255,255,.16);transform:translateY(-2px)}
   .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
@@ -321,6 +322,10 @@ select.i{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmln
   .tab.on::after{display:none}
   .tab.on{background:rgba(255,255,255,.1)}
   .bodystage{max-width:300px}
+  .bodymap-card{grid-column:1 / -1;display:grid;grid-template-columns:340px minmax(0,1fr);column-gap:34px;align-items:start}
+  .bodymap-card > .between{grid-column:1 / -1}
+  .bodymap-card > .bodystage{grid-column:1;grid-row:2 / span 6;margin:0}
+  .bodymap-card > .legend,.bodymap-card > #musInfo,.bodymap-card > .divider,.bodymap-card > .musline,.bodymap-card > .tiny{grid-column:2}
   .composer{position:static;margin-top:16px}
   .msg{max-width:70%}
   .big{font-size:44px}
@@ -1422,7 +1427,7 @@ function bodyCard() {
   const st = muscleWeek();
   const hit = Object.keys(st).length;
   const skipped = Object.keys(MUSCLES).filter(m => !st[m]);
-  return `<div class="card">
+  return `<div class="card bodymap-card">
     <div class="between">
       <div>
         <div class="eyebrow">Muscle map</div>
