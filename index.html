@@ -864,6 +864,7 @@ function loadState() {
     out.sleep = out.sleep && typeof out.sleep === 'object' ? out.sleep : {};
     out.coach = Object.assign({ provider: 'gemini', key: '', model: '', messages: [] }, s.coach || {});
     if (!Array.isArray(out.coach.messages)) out.coach.messages = [];
+    if (/^gemini-2\.5-(flash|pro)$/.test(out.coach.model || '')) out.coach.model = '';
     return out;
   } catch (e) { return clone(DEF); }
 }
@@ -1274,7 +1275,7 @@ function coachContext() {
   lines.push(`Food today: ${Math.round(e.kcal)} kcal of ${t.kcal} target (${Math.max(0, t.kcal - Math.round(e.kcal))} left). Protein ${Math.round(e.p)}/${t.protein}g, fat ${Math.round(e.f)}/${t.fat}g, carbs ${Math.round(e.c)}/${t.carbs}g.`);
   lines.push(meals.length ? 'Meals logged today: ' + meals.map(m => `${m.name} (${m.kcal} kcal, ${m.protein || 0}P)`).join('; ') + '.' : 'No meals logged today yet.');
   lines.push(`Water today: ${(num(S.water[d]) * 0.25).toFixed(2)} of 2.0 L.`);
-  lines.push(wk.length ? 'Workouts last 7 days: ' + wk.map(w => `${w.date} ${w.type} ${w.minutes || 0}min` + ((w.exercises || []).length ? ' [' + w.exercises.map(x => `${x.name} ${x.sets}x${x.reps}@${x.kg}kg`).join(', ') + ']' : '')).join(' | ') + '.'
+  lines.push(wk.length ? 'Workouts last 7 days: ' + wk.map(w => `${w.date} ${w.type} ${w.minutes || 0}min` + ((w.exercises || []).length ? ' [' + w.exercises.map(x => `${x.name} ${x.sets}x${x.reps}@${x.weight}kg`).join(', ') + ']' : '')).join(' | ') + '.'
     : 'No workouts logged in the last 7 days.');
   lines.push(`Muscles hit this week: ${Object.keys(mw).length ? Object.keys(mw).map(m => MUSCLES[m] + ' (' + daysSince(mw[m].last) + 'd ago)').join(', ') : 'none'}.`);
   lines.push(`Muscles skipped this week: ${skipped.length ? skipped.map(m => MUSCLES[m]).join(', ') : 'none - everything hit'}.`);
@@ -1292,7 +1293,7 @@ Rules: answer in the language he writes in (English or Egyptian Arabic). Be dire
 function coachModelOptions() {
   const c = coach();
   const fallback = c.provider === 'gemini'
-    ? ['gemini-helium', 'gemini-3.8-flash', 'gemini-4-neon']
+    ? ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-4-neon']
     : ['deepseek-flash', 'deepseek-v4-pro'];
   const list = (c.models && c.models.length) ? c.models : fallback;
   return list.map(m => `<option value="${esc(m)}" ${m === c.model ? 'selected' : ''}>${esc(m)}</option>`).join('');
@@ -1344,10 +1345,36 @@ function sheetCoach() {
     const c2 = coach();
     const sel = $('[data-prov].sel', prov);
     if (sel) c2.provider = sel.dataset.prov;
+    const oldKey = c2.key || '';
     c2.key = $('#cKey').value.trim();
+    if (!c2.key) {
+      c2.messages = (c2.messages || []).map(m => Object.assign({}, m, { text: coachScrub(m.text, oldKey) }));
+      delete c2.key; delete c2.models;
+    }
     c2.model = $('#cModel').value;
     save(); closeSheet(); toast(c2.key ? 'Coach connected' : 'Key cleared'); render();
   });
+}
+const GEMINI_MODEL_FALLBACK = 'gemini-helium';
+async function coachGeminiModel(c, refresh, skip) {
+  if (c.model && !refresh) return c.model;
+  if (refresh) c.model = '';
+  try {
+    let list = await coachListModels(c);
+    if (skip && list && list.length > 1) list = list.filter(m => m !== skip);
+    if (list && list.length) { c.model = pickModel(list); save(); return c.model; }
+  } catch (e) {}
+  c.model = GEMINI_MODEL_FALLBACK; save();
+  return c.model;
+}
+function coachApiError(status, j) {
+  const msg = j && j.error ? String(j.error.message || '') : '';
+  if (status === 400 && /api key not valid|api_key_invalid/i.test(msg)) return 'Google rejected that key - open Settings and paste a fresh AI Studio key';
+  if (status === 403) return 'This key is not allowed to use the model - check it in Google AI Studio';
+  if (status === 429) return 'This key is out of quota right now - wait a few minutes or check your Gemini plan';
+  if (status === 404 || /not found|not supported|does not exist|is not available/i.test(msg)) return 'That model is not available on this key - open Settings and tap Load models';
+  if (status >= 500) return 'Google had a server error (' + status + ') - try again in a moment';
+  return msg || ('Google returned ' + status);
 }
 function pickModel(list) {
   const rank = n => {
@@ -1362,7 +1389,7 @@ function pickModel(list) {
 }
 async function coachListModels(c) {
   if (c.provider === 'gemini') {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(c.key)}`);
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models', { headers: { 'x-goog-api-key': c.key } });
     const j = await r.json();
     if (j.error) throw new Error(j.error.message);
     return (j.models || [])
@@ -1379,19 +1406,32 @@ async function coachAsk(c, question) {
   const sys = COACH_SYS + '\n\nHis current data:\n' + coachContext();
   const hist = (c.messages || []).filter(m => m.role === 'user' || m.role === 'assistant').slice(-8);
   if (c.provider === 'gemini') {
-    const model = c.model || 'gemini-2.5-flash';
+    const model = c.model || await coachGeminiModel(c);
     const body = {
       systemInstruction: { parts: [{ text: sys }] },
       contents: hist.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] })),
-      generationConfig: { temperature: 0.7, maxOutputTokens: 900 }
+      generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
     };
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(c.key)}`,
-      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const j = await r.json();
-    if (j.error) throw new Error(j.error.message || 'Gemini error');
-    const parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-    const txt = parts.map(p => p.text || '').join('').trim();
-    if (!txt) throw new Error('Empty answer from Gemini');
+    const call = async mdl => {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:generateContent`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key }, body: JSON.stringify(body) });
+      let j = null;
+      try { j = await r.json(); } catch (e) { throw new Error('Google sent a reply the app could not read (' + r.status + ')'); }
+      return { ok: r.ok, status: r.status, j };
+    };
+    let res = await call(model);
+    const emsg = res.j && res.j.error ? String(res.j.error.message || '') : '';
+    if (!res.ok && /not found|not supported|does not exist|unsupported|no longer|is not available/i.test(emsg)) {
+      const alt = await coachGeminiModel(c, true, model);
+      if (alt && alt !== model) res = await call(alt);
+    }
+    if (!res.ok) throw new Error(coachApiError(res.status, res.j));
+    const cand = (res.j.candidates || [])[0] || {};
+    const parts = ((cand.content || {}).parts) || [];
+    const txt = parts.filter(p => p && !p.thought).map(p => p.text || '').join('').trim();
+    if (!txt) throw new Error(cand.finishReason === 'MAX_TOKENS'
+      ? 'Gemini ran out of room before answering - ask something shorter'
+      : 'Gemini sent an empty answer - try again');
     return txt;
   }
   const model = c.model || 'deepseek-flash';
@@ -1408,10 +1448,16 @@ async function coachAsk(c, question) {
   if (!txt.trim()) throw new Error('Empty answer from DeepSeek');
   return txt.trim();
 }
+function coachScrub(t, kOverride) {
+  const k = kOverride === undefined ? (coach() || {}).key : kOverride;
+  let out = String(t == null ? '' : t);
+  if (k && k.length > 6) out = out.split(k).join('[key hidden]');
+  return out.replace(/AIza[0-9A-Za-z_\-]{10,}/g, '[key hidden]').replace(/sk-[0-9A-Za-z_\-]{10,}/g, '[key hidden]');
+}
 function coachBubble(m) {
-  if (m.role === 'user') return `<div class="msg me">${esc(m.text)}</div>`;
-  if (m.role === 'error') return `<div class="msg err">${esc(m.text)}</div>`;
-  return `<div class="msg ai">${esc(m.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</div>`;
+  if (m.role === 'user') return `<div class="msg me">${esc(coachScrub(m.text))}</div>`;
+  if (m.role === 'error') return `<div class="msg err">${esc(coachScrub(m.text))}</div>`;
+  return `<div class="msg ai">${esc(coachScrub(m.text)).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</div>`;
 }
 function renderCoach() {
   const c = coach();
@@ -1462,7 +1508,7 @@ function renderCoach() {
 async function coachSend(q) {
   const c = coach();
   if (!c.key) { sheetCoach(); return; }
-  c.messages.push({ role: 'user', text: q, ts: Date.now() });
+  c.messages.push({ role: 'user', text: coachScrub(q), ts: Date.now() });
   save();
   const thread = $('#coachThread');
   if (thread) {
@@ -1474,9 +1520,9 @@ async function coachSend(q) {
   vibrate(8);
   try {
     const answer = await coachAsk(c, q);
-    c.messages.push({ role: 'assistant', text: answer, ts: Date.now() });
+    c.messages.push({ role: 'assistant', text: coachScrub(answer), ts: Date.now() });
   } catch (err) {
-    c.messages.push({ role: 'error', text: 'Could not reach the coach: ' + String(err.message || err), ts: Date.now() });
+    c.messages.push({ role: 'error', text: 'Could not reach the coach: ' + coachScrub(err.message || err), ts: Date.now() });
   }
   save();
   renderCoach();
@@ -2648,7 +2694,9 @@ function quickAdd(p) {
   save(); addXp(8, p.name); render(); vibrate(10);
 }
 function exportData() {
-  const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+  const copy = JSON.parse(JSON.stringify(S));
+  if (copy.coach) { delete copy.coach.key; delete copy.coach.models; }
+  const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `life-os-2027-${dayKey()}.json`;
