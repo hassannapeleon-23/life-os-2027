@@ -222,6 +222,32 @@ select.i{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmln
 .dots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.2);transition:all .3s var(--ease)}
 .dots i.on{width:22px;background:var(--grad)}
 
+/* tasks */
+.task{display:flex;align-items:center;gap:11px;padding:10px 0}
+.task + .task{border-top:1px solid var(--line)}
+.cb{width:26px;height:26px;border-radius:9px;border:1.6px solid rgba(255,255,255,.22);display:grid;place-items:center;flex:none;
+  transition:all .32s var(--ease);background:rgba(255,255,255,.03)}
+.cb svg{width:14px;height:14px;stroke:#08080f;stroke-width:3.6;fill:none;stroke-linecap:round;stroke-linejoin:round;
+  opacity:0;transform:scale(.3) rotate(-12deg);transition:all .32s var(--ease)}
+.task.done .cb{background:linear-gradient(135deg,#a3e635,#22d3ee);border-color:transparent;box-shadow:0 0 16px -3px rgba(163,230,53,.9)}
+.task.done .cb svg{opacity:1;transform:none}
+.task .tx{font-size:14px;font-weight:600;flex:1;min-width:0;transition:color .3s var(--ease)}
+.task.done .tx{color:var(--dim2);text-decoration:line-through;text-decoration-color:rgba(163,230,53,.55);text-decoration-thickness:2px}
+.task-in{display:flex;gap:8px;margin:12px 0 6px}
+.task-in input{flex:1;padding:12px 13px;border-radius:13px;background:rgba(255,255,255,.05);border:1px solid var(--line);
+  color:var(--txt);font-size:14.5px;outline:none;transition:border-color .2s,box-shadow .2s}
+.task-in input:focus{border-color:rgba(139,92,246,.7);box-shadow:0 0 0 3px rgba(139,92,246,.14)}
+.task-in button{width:46px;border-radius:13px;background:var(--grad);color:#08080f;font-size:22px;font-weight:800;display:grid;place-items:center;
+  transition:transform .16s var(--ease)}
+.task-in button:active{transform:scale(.92)}
+.hbadge{font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;border-radius:6px;
+  background:rgba(139,92,246,.2);border:1px solid rgba(139,92,246,.4);color:#c4b5fd;white-space:nowrap}
+.sect{display:flex;align-items:center;gap:10px;margin:16px 2px 10px}
+.sect .ln{flex:1;height:1px;background:var(--line)}
+.sect .t{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--dim2)}
+@keyframes splash{0%{transform:scale(1)}45%{transform:scale(1.22) translateY(-4px)}100%{transform:scale(1)}}
+.splash{animation:splash .5s var(--ease)}
+
 /* misc */
 .hidden{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -364,6 +390,7 @@ const DEF = {
   goals: [],
   water: {},
   sleep: {},
+  tasks: [],
   weight: [],
   xp: 0
 };
@@ -376,7 +403,8 @@ function loadState() {
     const s = JSON.parse(raw);
     const out = Object.assign(clone(DEF), s);
     out.profile = Object.assign(clone(DEF.profile), s.profile || {});
-    ['meals','workouts','goals','weight'].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
+    ['meals','workouts','goals','weight','tasks'].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
+    out.goals.forEach(g => { if (!g.horizon) g.horizon = 'year'; });
     out.water = out.water && typeof out.water === 'object' ? out.water : {};
     out.sleep = out.sleep && typeof out.sleep === 'object' ? out.sleep : {};
     return out;
@@ -450,6 +478,7 @@ function burnOf(w) {
   return Math.round(met * 3.5 * num(S.profile.weight) / 200 * num(w.minutes));
 }
 function mealsOn(d) { return S.meals.filter(m => m.date === d); }
+function tasksOn(d) { return S.tasks.filter(t => t.date === d).sort((a, b) => (a.done === b.done ? (a.ts || 0) - (b.ts || 0) : a.done ? 1 : -1)); }
 function workoutsOn(d) { return S.workouts.filter(w => w.date === d); }
 function macrosOn(d) {
   const t = { kcal: 0, protein: 0, fat: 0, carbs: 0 };
@@ -620,6 +649,7 @@ function goalRow(g, big) {
         <div class="row" style="gap:6px">
           <span style="font-size:13px">${cat.e}</span>
           <div class="h2" style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(g.title)}</div>
+          ${(g.horizon === 'life') ? '<span class="hbadge">Life</span>' : ''}
           ${done ? '<span class="pill ok">done</span>' : ''}
         </div>
         <div class="tiny" style="margin:3px 0 8px">${round1(num(g.current))} / ${round1(num(g.target))} ${esc(g.unit || '')}${g.deadline ? ' · by ' + fmtDate(g.deadline) : ''}</div>
@@ -662,6 +692,8 @@ function renderToday() {
     ...workoutsOn(d).map(x => ({ kind: 'workout', data: x, ts: x.ts || 0 }))
   ].sort((a, b) => b.ts - a.ts);
   const goals = S.goals.filter(g => goalPct(g) < 1).slice(0, 3);
+  const tList = tasksOn(d);
+  const tDone = tList.filter(t => t.done).length;
 
   $('#s-today').innerHTML = `
   <div class="card glow">
@@ -718,6 +750,29 @@ function renderToday() {
     </div>
   </div>
 
+  <div class="card">
+    <div class="between">
+      <div>
+        <div class="eyebrow">Today's list</div>
+        <div class="h2" style="margin-top:4px">${tDone} of ${tList.length} done</div>
+        <div class="tiny" style="margin-top:2px">${tList.length && tDone === tList.length ? 'List cleared. Nice.' : 'The three things that make today count.'}</div>
+      </div>
+      ${ringBox(tList.length ? tDone / tList.length : 0, tList.length ? Math.round(tDone / tList.length * 100) + '%' : '0%', 'of list', { size: 64, stroke: 6, grad: 'gC' })}
+    </div>
+    <form class="task-in" id="taskForm" autocomplete="off">
+      <input id="taskInput" placeholder="Add a task for today" maxlength="80" aria-label="New task">
+      <button type="submit" aria-label="Add task">+</button>
+    </form>
+    ${tList.length ? tList.map(t => `
+      <div class="task ${t.done ? 'done' : ''}">
+        <button class="cb" data-act="task-toggle" data-id="${t.id}" aria-label="${t.done ? 'Mark not done' : 'Mark done'}">
+          <svg viewBox="0 0 24 24"><path d="M4 12.5l5.2 5.2L20 7"/></svg>
+        </button>
+        <div class="tx">${esc(t.text)}${t.carried ? ' <span class="tiny" style="color:var(--dim2)">· carried</span>' : ''}</div>
+        <button class="del" data-act="task-del" data-id="${t.id}" aria-label="Delete task">✕</button>
+      </div>`).join('') : `<p class="sub" style="margin-top:8px">Nothing on the list yet. Add the first thing above.</p>`}
+  </div>
+
   <div class="between" style="margin:6px 2px 10px">
     <div class="h2">Active goals</div>
     <button class="chip" data-act="new-goal">+ New</button>
@@ -749,6 +804,20 @@ function renderToday() {
     </div>
     <div style="margin-top:12px">${bar(into / LEVEL_STEP)}</div>
   </div>`;
+
+  const tf = $('#taskForm');
+  if (tf) tf.addEventListener('submit', e => {
+    e.preventDefault();
+    const inp = $('#taskInput');
+    const v = inp.value.trim();
+    if (!v) return;
+    S.tasks.push({ id: uid(), date: dayKey(), text: v, done: false, ts: Date.now() });
+    save(); addXp(5);
+    render();
+    const again = $('#taskInput');
+    if (again) again.focus({ preventScroll: true });
+    vibrate(8);
+  });
 }
 
 /* ============================================================
@@ -780,7 +849,15 @@ function renderGoals() {
       `<button class="chip ${goalFilter === k ? 'sel' : ''}" data-act="goal-filter" data-f="${k}">${l}</button>`).join('')}
   </div>
 
-  ${list.length ? list.map(g => goalRow(g, true)).join('') : `
+  ${list.length ? (() => {
+    const HZ = [['life', 'Life goals'], ['year', 'This year'], ['quarter', 'This quarter']];
+    const groups = HZ.map(([k, l]) => ({ l, items: list.filter(g => (g.horizon || 'year') === k) })).filter(x => x.items.length);
+    const known = ['life', 'year', 'quarter'];
+    const rest = list.filter(g => !known.includes(g.horizon || 'year'));
+    if (rest.length) groups.push({ l: 'Other', items: rest });
+    if (groups.length <= 1) return list.map(g => goalRow(g, true)).join('');
+    return groups.map(gr => `<div class="sect"><span class="t">${gr.l}</span><span class="ln"></span></div>` + gr.items.map(g => goalRow(g, true)).join('')).join('');
+  })() : `
     <div class="card center" style="padding:30px 18px">
       <div style="font-size:34px;margin-bottom:10px">${goalFilter === 'done' ? '🏆' : '🎯'}</div>
       <div class="h2">${goalFilter === 'done' ? 'Nothing finished yet' : 'No goals here'}</div>
@@ -1070,6 +1147,7 @@ function renderStats() {
     <div class="listrow"><div class="grow" style="font-size:13.5px;font-weight:650">Workouts</div><div class="num h2" style="font-size:14px">${S.workouts.length}</div></div>
     <div class="listrow"><div class="grow" style="font-size:13.5px;font-weight:650">Sessions this month</div><div class="num h2" style="font-size:14px">${monthSessions}</div></div>
     <div class="listrow"><div class="grow" style="font-size:13.5px;font-weight:650">Meals logged</div><div class="num h2" style="font-size:14px">${S.meals.length}</div></div>
+    <div class="listrow"><div class="grow" style="font-size:13.5px;font-weight:650">Tasks completed</div><div class="num h2" style="font-size:14px">${S.tasks.filter(t => t.done).length}</div></div>
     <div class="listrow"><div class="grow" style="font-size:13.5px;font-weight:650">Goals completed</div><div class="num h2" style="font-size:14px">${S.goals.filter(g => goalPct(g) >= 1).length}</div></div>
     <div class="listrow"><div class="grow" style="font-size:13.5px;font-weight:650">Current streak</div><div class="num h2" style="font-size:14px">${streak()} ${streak() === 1 ? 'day' : 'days'}</div></div>
   </div>
@@ -1111,8 +1189,8 @@ function chipGroup(sel, options, current, attr) {
 function bindChipGroups(root) {
   $$('[data-chipgroup]', root).forEach(g => {
     g.addEventListener('click', e => {
-      const b = e.target.closest('button[data-v],button[data-slot],button[data-cat]');
-      if (!b) return;
+      const b = e.target.closest('button');
+      if (!b || b.type === 'submit') return;
       $$('button', g).forEach(x => x.classList.remove('sel'));
       b.classList.add('sel');
       vibrate(6);
@@ -1222,6 +1300,7 @@ function sheetGoal(id) {
     <form id="fGoal">
       <label class="f"><span>Goal</span><input class="i" name="title" placeholder="e.g. Bench press 80 kg" maxlength="48" value="${g ? esc(g.title) : ''}" required></label>
       <label class="f"><span>Category</span>${chipGroup('cat', cats, g ? g.cat : 'fitness', 'cat')}</label>
+      <label class="f"><span>Horizon</span>${chipGroup('hz', [['life', 'Life goal'], ['year', 'This year'], ['quarter', 'This quarter']], g ? (g.horizon || 'year') : 'year', 'hz')}</label>
       <div class="two">
         <label class="f"><span>Target</span><input class="i" name="target" type="number" inputmode="decimal" step="any" value="${g ? g.target : ''}" placeholder="100" required></label>
         <label class="f"><span>Unit</span><input class="i" name="unit" placeholder="kg, pages, EGP" maxlength="12" value="${g ? esc(g.unit || '') : ''}"></label>
@@ -1241,7 +1320,8 @@ function sheetGoal(id) {
     const data = {
       title: f.elements['title'].value.trim(), cat: chipVal(root, 'cat', 'cat') || 'fitness',
       target: num(f.elements['target'].value), unit: f.elements['unit'].value.trim(),
-      current: num(f.elements['current'].value), deadline: f.elements['deadline'].value || ''
+      current: num(f.elements['current'].value), deadline: f.elements['deadline'].value || '',
+      horizon: chipVal(root, 'hz', 'hz') || 'year'
     };
     if (!data.title || !data.target) return;
     if (g) Object.assign(g, data);
@@ -1354,10 +1434,10 @@ function resetAll() {
   location.reload();
 }
 const SUGGEST = [
-  { title: 'Train 150 sessions', cat: 'fitness', target: 150, unit: 'sessions' },
-  { title: 'Read 12 books', cat: 'skill', target: 12, unit: 'books' },
-  { title: 'Save 50,000 EGP', cat: 'money', target: 50000, unit: 'EGP' },
-  { title: 'Sleep 7h+ every night', cat: 'health', target: 200, unit: 'nights' }
+  { title: 'Train 150 sessions this year', cat: 'fitness', target: 150, unit: 'sessions', horizon: 'year' },
+  { title: 'Read 12 books this year', cat: 'skill', target: 12, unit: 'books', horizon: 'year' },
+  { title: 'Save 50,000 EGP this year', cat: 'money', target: 50000, unit: 'EGP', horizon: 'year' },
+  { title: 'Own a place of my own', cat: 'money', target: 1, unit: 'home', horizon: 'life' }
 ];
 
 document.addEventListener('click', e => {
@@ -1386,6 +1466,16 @@ document.addEventListener('click', e => {
     case 'import': $('#importFile').click(); break;
     case 'reset': resetAll(); break;
     case 'open-stats': go('stats'); break;
+    case 'task-toggle': {
+      const t = S.tasks.find(x => x.id === id);
+      if (!t) break;
+      t.done = !t.done;
+      save();
+      if (t.done) { confetti(16); vibrate(14); addXp(6); } else { vibrate(6); }
+      render();
+      break;
+    }
+    case 'task-del': S.tasks = S.tasks.filter(x => x.id !== id); save(); render(); toast('Task removed'); break;
     case 'suggest': {
       const g = SUGGEST[+el.dataset.k];
       if (!g) break;
@@ -1480,7 +1570,14 @@ document.addEventListener('change', e => {
    Boot
    ============================================================ */
 let lastKey = dayKey();
+function carryTasks() {
+  const t = dayKey();
+  let moved = 0;
+  S.tasks.forEach(x => { if (!x.done && x.date < t) { x.date = t; x.carried = true; moved++; } });
+  if (moved) save();
+}
 function boot() {
+  carryTasks();
   document.body.insertAdjacentHTML('afterbegin', gradDefs());
   $$('.tab').forEach(b => b.addEventListener('click', () => { go(b.dataset.tab); vibrate(6); }));
   obInit();
