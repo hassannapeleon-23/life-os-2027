@@ -300,7 +300,8 @@ select.i{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmln
 .composer input{flex:1;border:0;background:transparent;padding:8px 10px;font-size:15px;outline:none}
 .btn.send{width:42px;height:42px;border-radius:14px;padding:0;display:grid;place-items:center;font-size:18px;font-weight:800;background:var(--grad);color:#fff;border:0;box-shadow:0 10px 24px -12px rgba(124,92,255,.9)}
 .btn.send:disabled{opacity:1;background:var(--s3);color:var(--dim2);border:1px solid var(--hair);box-shadow:none}
-:focus-visible{outline:2px solid rgba(200,247,81,.6);outline-offset:2px;border-radius:10px}
+:focus-visible{outline:2px solid rgba(255,255,255,.5);outline-offset:2px;border-radius:10px}
+.chip:focus,.chip:focus-visible{outline:none}
 
 @media (min-width:900px){
   body{overflow-y:scroll;display:flex;flex-direction:column}
@@ -1205,7 +1206,7 @@ function renderVault() {
       <div class="between" style="align-items:flex-start">
         <div class="grow">
           <div class="h2" style="font-size:15.5px">${esc(g.title)}</div>
-          <div class="tiny" style="margin-top:5px">${g.deadline ? 'aiming for ' + fmtDate(g.deadline) : 'no date set'}${done ? ' · target reached' : ''}</div>
+          <div class="tiny" style="margin-top:5px">${g.deadline ? 'aiming for ' + fmtGoalDate(g.deadline) : 'no date set'}${done ? ' · target reached' : ''}</div>
         </div>
         <div style="text-align:right">
           <div class="big" style="font-size:22px">${moneyFmt(bal)}</div>
@@ -1580,6 +1581,7 @@ let TAB = 'today';
 const RENDER = { today: renderToday, goals: renderGoals, vault: renderVault, train: renderTrain, fuel: renderFuel, stats: renderStats, coach: renderCoach };
 function go(tab) {
   TAB = tab;
+  clearTimeout(toastT); const _tst = $('#toast'); if (_tst) _tst.classList.remove('on');
   $$('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + tab));
   $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   render();
@@ -1611,6 +1613,12 @@ function fmtDate(k) {
   const [y, m, d] = k.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
+function fmtGoalDate(k) {
+  if (!k) return '';
+  const y = Number(String(k).slice(0, 4));
+  const base = fmtDate(k);
+  return y && y !== new Date().getFullYear() ? base + ' ' + y : base;
+}
 function goalPct(g) { return g.target ? clamp(num(g.current) / num(g.target), 0, 1) : 0; }
 function goalRow(g, big) {
   const p = goalPct(g), cat = CATS[g.cat] || CATS.other;
@@ -1626,8 +1634,8 @@ function goalRow(g, big) {
           ${done ? '<span class="pill ok">done</span>' : ''}
         </div>
         <div class="tiny" style="margin:3px 0 8px">${num(g.target) > 0
-          ? round1(num(g.current)) + ' / ' + round1(num(g.target)) + ' ' + esc(g.unit || '') + (g.deadline ? ' · by ' + fmtDate(g.deadline) : '')
-          : (g.deadline ? 'by ' + fmtDate(g.deadline) : (cat.label || 'goal'))}</div>
+          ? round1(num(g.current)) + ' / ' + round1(num(g.target)) + ' ' + esc(g.unit || '') + (g.deadline ? ' · by ' + fmtGoalDate(g.deadline) : '')
+          : (g.deadline ? 'by ' + fmtGoalDate(g.deadline) : (cat.label || 'goal'))}</div>
         ${num(g.target) > 0 ? bar(p, done ? 'cool' : '') : ''}
       </div>
       <button class="del" data-act="goal-plus" data-id="${g.id}" style="width:36px;height:36px;font-size:17px;color:#d9f99d;background:rgba(163,230,53,.12);border-color:rgba(163,230,53,.28)" aria-label="Add progress">+</button>
@@ -2506,6 +2514,7 @@ function bindChipGroups(root) {
       if (!b || b.type === 'submit') return;
       $$('button', g).forEach(x => x.classList.remove('sel'));
       b.classList.add('sel');
+      b.blur();
       vibrate(6);
     });
   });
@@ -2882,13 +2891,12 @@ function obInit() {
     $$('#obGoals [data-obrow]').forEach(row => {
       const title = ($('[data-ob=name]', row).value || '').trim();
       if (!title) return;
-      const cat = (($('[data-obcat].sel', row) || {}).dataset || {}).obcat || 'other';
+      const cat = row.dataset.kind || 'other';
       const isMoney = cat === 'money';
-      const simple = cat === 'other';
-      const target = isMoney ? num($('[data-ob=amount]', row).value)
-        : simple ? 0 : num($('[data-ob=target]', row).value);
+      const hasNums = $('[data-obnums]', row).style.display !== 'none';
+      const target = isMoney ? num($('[data-ob=amount]', row).value) : hasNums ? num($('[data-ob=target]', row).value) : 0;
       const current = isMoney ? num($('[data-ob=saved]', row).value) : 0;
-      const unit = isMoney ? 'EGP' : simple ? '' : ($('[data-ob=unit]', row).value || '').trim();
+      const unit = isMoney ? 'EGP' : hasNums ? ($('[data-ob=unit]', row).value || '').trim() : '';
       const deadline = $('[data-ob=deadline]', row).value || '';
       if (isMoney) {
         S.money.push({ id: uid(), title, target, deadline, txns: current > 0 ? [{ id: uid(), ts: Date.now(), amount: current, note: 'Opening balance' }] : [], created: Date.now() });
@@ -2924,11 +2932,14 @@ function obInit() {
   $('#obGoals').addEventListener('click', e => {
     const del = e.target.closest('[data-obdel]');
     if (del) { const row = del.closest('[data-obrow]'); if (row && $$('#obGoals [data-obrow]').length > 1) { row.remove(); vibrate(6); } else if (row) { $('[data-ob=name]', row).value = ''; } return; }
+    const addNum = e.target.closest('[data-obaddnum]');
+    if (addNum) { const row = addNum.closest('[data-obrow]'); row.dataset.num = '1'; obGoalFields(row); addNum.blur(); vibrate(4); return; }
     const chip = e.target.closest('[data-obcat]');
     if (chip) {
       const row = chip.closest('[data-obrow]');
-      $$('[data-obcat]', row).forEach(c => c.classList.toggle('sel', c === chip));
-      obGoalFields(row); vibrate(4);
+      row.dataset.kind = chip.dataset.obcat;
+      if (row.dataset.kind !== 'fitness' && row.dataset.kind !== 'money') row.dataset.num = '0';
+      obGoalFields(row); chip.blur(); vibrate(4);
     }
   });
   obAddGoalRow();
@@ -2942,6 +2953,8 @@ function obAddGoalRow() {
   const row = document.createElement('div');
   row.className = 'card';
   row.setAttribute('data-obrow', '');
+  row.dataset.kind = '';
+  row.dataset.num = '0';
   row.style.cssText = 'margin-bottom:8px;padding:12px 12px 10px';
   row.innerHTML = `
     <div class="row" style="gap:8px;margin-bottom:8px">
@@ -2950,7 +2963,7 @@ function obAddGoalRow() {
     </div>
     <div class="chips" style="margin-bottom:8px">
       ${[['fitness', 'Training'], ['money', 'Money'], ['skill', 'Study'], ['mind', 'Mind'], ['health', 'Health'], ['other', 'Life']].map(([c, l]) =>
-        `<button type="button" class="chip ${c === 'other' ? 'sel' : ''}" data-obcat="${c}" style="font-size:12px;padding:7px 11px">${l}</button>`).join('')}
+        `<button type="button" class="chip" data-obcat="${c}" style="font-size:12px;padding:7px 11px">${l}</button>`).join('')}
     </div>
     <div data-obnums class="two" style="display:none">
       <label class="f"><span data-obnumlabel>Target</span><input class="i" data-ob="target" type="number" step="any" inputmode="decimal" placeholder="optional"></label>
@@ -2960,19 +2973,32 @@ function obAddGoalRow() {
       <label class="f"><span>Amount (EGP)</span><input class="i" data-ob="amount" type="number" step="any" inputmode="decimal" placeholder="optional"></label>
       <label class="f"><span>Saved so far</span><input class="i" data-ob="saved" type="number" step="any" inputmode="decimal" placeholder="0"></label>
     </div>
-    <label class="f"><span>Deadline (optional)</span><input class="i" data-ob="deadline" type="date"></label>`;
+    <button type="button" class="btn sm ghost" data-obaddnum style="display:none;width:100%;margin-bottom:8px;font-size:12px">+ Add a number</button>
+    <div data-obhint class="muted" style="font-size:12px;margin-bottom:2px">Pick a type above</div>
+    <label class="f" data-obdead><span>Deadline (optional)</span><input class="i" data-ob="deadline" type="date"></label>`;
   wrap.appendChild(row);
-  const first = $('[data-ob=name]', row);
-  if (first && wrap.children.length > 1) first.focus({ preventScroll: true });
+  obGoalFields(row);
+  if (wrap.children.length > 1) { const f = $('[data-ob=name]', row); if (f) f.focus({ preventScroll: true }); }
   return row;
 }
 function obGoalFields(row) {
-  const cat = (($('[data-obcat].sel', row) || {}).dataset || {}).obcat || 'other';
-  const nums = $('[data-obnums]', row), money = $('[data-obmoney]', row);
-  nums.style.display = (cat === 'fitness' || cat === 'skill' || cat === 'mind' || cat === 'health') ? '' : 'none';
-  money.style.display = cat === 'money' ? '' : 'none';
+  const kind = row.dataset.kind || '';
+  const known = !!kind;
+  const wantsNum = row.dataset.num === '1';
+  $$('[data-obcat]', row).forEach(c => c.classList.toggle('sel', known && c.dataset.obcat === kind));
+  const nums = $('[data-obnums]', row), money = $('[data-obmoney]', row), addNum = $('[data-obaddnum]', row);
+  const hint = $('[data-obhint]', row), dead = $('[data-obdead]', row);
+  if (hint) hint.style.display = known ? 'none' : '';
+  if (dead) dead.style.display = known ? '' : 'none';
+  const isMoney = kind === 'money';
+  const autoNum = kind === 'fitness';
+  const showNums = known && (isMoney ? false : (autoNum || wantsNum));
+  nums.style.display = showNums ? '' : 'none';
+  money.style.display = isMoney ? '' : 'none';
+  const canNum = ['skill','mind','health'].includes(kind);
+  addNum.style.display = (canNum && !wantsNum) ? '' : 'none';
   const lbl = $('[data-obnumlabel]', row);
-  if (lbl) lbl.textContent = cat === 'skill' ? 'How many' : cat === 'mind' ? 'How many' : 'Target';
+  if (lbl) lbl.textContent = kind === 'skill' || kind === 'mind' ? 'How many' : 'Target';
 }
 
 /* ============================================================
