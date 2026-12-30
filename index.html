@@ -698,7 +698,7 @@ input.i::placeholder{color:var(--dim2)}
 #bodySvg .aura{pointer-events:none}
 #bodySvg .head .hd{fill:url(#gSkin);stroke:rgba(255,255,255,.14);stroke-width:.9}
 #bodySvg .head .ear{fill:none;stroke:rgba(255,255,255,.16);stroke-width:.9;stroke-linecap:round}
-#bodySvg .head .jaw{fill:none;stroke:rgba(255,255,255,.18);stroke-width:.9;stroke-linecap:round}
+#bodySvg .head .jaw{fill:none;stroke:rgba(255,255,255,.11);stroke-width:.8;stroke-linecap:round}
 #bodySvg .head .hair{fill:rgba(255,255,255,.05);stroke:none}
 @media (max-width:899px){ .bodystage{max-width:340px} }
 @media (min-width:900px){ .bodymap-card > .bodystage svg{height:376px} }
@@ -1809,7 +1809,6 @@ const DET = {
       <path d="M96.5,128 C102,134 110,138 117,139"/><path d="M143.5,128 C138,134 130,138 123,139"/>
       <path d="M87.5,104 C82,110 77.5,117 74.5,124"/><path d="M152.5,104 C158,110 162.5,117 165.5,124"/>
     </g>
-    <path class="det" d="M110,54 C113,61 116,65 120,65 C124,65 127,61 130,54"/>
     <path class="det" d="M110,70 C109.6,80 109.2,88 108.6,95"/><path class="det" d="M130,70 C130.4,80 130.8,88 131.4,95"/>
     <path class="det" d="M96,99 C104,94 112,93 119,95"/><path class="det" d="M144,99 C136,94 128,93 121,95"/>
     <g><path class="det" d="M88,105 C92,112 94,118 95,124"/><path class="det" d="M71.5,120 C69.8,136 69.4,152 70.6,166"/>
@@ -1824,7 +1823,6 @@ const DET = {
       <path d="M87.5,104 C82,110 77.5,117 74.5,124"/><path d="M152.5,104 C158,110 162.5,117 165.5,124"/>
       <path d="M104,132 C100,146 99,162 101,178"/><path d="M136,132 C140,146 141,162 139,178"/>
     </g>
-    <path class="det" d="M110,54 C113,61 116,65 120,65 C124,65 127,61 130,54"/>
     <path class="det" d="M110,70 C109.6,80 109.2,88 108.6,95"/><path class="det" d="M130,70 C130.4,80 130.8,88 131.4,95"/>
     <path class="det" d="M120,136 L120,196"/><path class="det" d="M120,232 L120,268"/>
     <g><path class="det" d="M100,108 C104,118 106,127 107,136"/><path class="det" d="M103,258 C102,282 102,304 103,336"/>
@@ -1854,10 +1852,11 @@ function bodySVG(side) {
       </g></g>
     <g class="head">
       <path class="hd" d="M120,9 C105,9 96,21 96,37 C96,45 98,52 101,57 C105,63 112,68 120,68 C128,68 135,63 139,57 C142,52 144,45 144,37 C144,21 135,9 120,9 Z"/>
-      <path class="jaw" d="M107,57 C111,63 115,66.4 120,66.4 C125,66.4 129,63 133,57"/>
-      <path class="face" d="M111.4,34.6 C114,33.4 117,33.4 119.2,34.2"/>
-      <path class="face" d="M128.6,34.6 C126,33.4 123,33.4 120.8,34.2"/>
-      <path class="face" d="M120,35.4 C119.4,41 119.2,45.6 119.8,48.2 C120.6,50.4 122.2,50.6 123.4,49.8"/>
+      <path class="jaw" d="M100.6,44.6 C102.6,51 104.8,56.8 107.6,61"/>
+      <path class="jaw" d="M139.4,44.6 C137.4,51 135.2,56.8 132.4,61"/>
+      <path class="face" d="M110.6,33.9 L117.6,32.9"/>
+      <path class="face" d="M129.4,33.9 L122.4,32.9"/>
+      <path class="face" d="M120,34.8 L120,45.2"/>
       
     </g>
 
