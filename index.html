@@ -630,6 +630,59 @@ input.i::placeholder{color:var(--dim2)}
   .bodyinfo .divider{margin:0 0 12px}
   .bodymap-card .legend{justify-content:flex-start;margin:0}
 }
+
+/* ---- anatomical body map ---- */
+#bodySvg .mus{stroke:rgba(0,0,0,.55);stroke-width:1.1;cursor:pointer;transition:fill .45s var(--ease),filter .45s var(--ease),opacity .45s var(--ease)}
+#bodySvg .mus.sel{stroke:rgba(200,247,81,.85);stroke-width:.8}
+#bodySvg .det{fill:none;stroke:rgba(0,0,0,.5);stroke-width:.8;stroke-linecap:round;pointer-events:none}
+#bodySvg .base path{stroke:rgba(255,255,255,.07);stroke-width:.6}
+#bodySvg .base .rim{stroke:url(#gRim);stroke-width:1.4;fill:none}
+#bodySvg .halo{filter:blur(6px);pointer-events:none}
+#bodySvg .halo path{transition:opacity .7s var(--ease),fill .6s var(--ease)}
+#bodySvg .lb{cursor:pointer}
+#bodySvg .lb polyline{fill:none;stroke:rgba(255,255,255,.22);stroke-width:.9;stroke-linejoin:round}
+#bodySvg .lb circle{fill:rgba(255,255,255,.45)}
+#bodySvg .lb text{fill:var(--dim);font-size:12px;font-weight:600;letter-spacing:.05em;font-family:var(--font,system-ui);transition:fill .2s}
+#bodySvg .lb.on polyline{stroke:rgba(200,247,81,.75)}
+#bodySvg .lb.on circle{fill:var(--accent)}
+#bodySvg .lb.on text{fill:var(--accent)}
+#bodySvg .lb:active text{fill:var(--txt)}
+
+/* ---- water bottle ---- */
+.watercard{padding:20px}
+.waterrow{display:flex;gap:20px;align-items:center}
+.bottle{width:70px;flex:none;display:block}
+.bottle .liquid{transition:transform 900ms var(--ease)}
+.waterticks{display:flex;gap:5px;margin-top:14px}
+.wtick{flex:1;cursor:pointer;height:5px;border-radius:99px;background:rgba(255,255,255,.10);border:0;padding:0;transition:background .25s var(--ease)}
+.wtick.on{background:var(--accent)}
+@media (min-width:900px){.bottle{width:84px}}
+.musfn{color:var(--dim2);font-size:11.5px;letter-spacing:.01em}
+
+@media (min-width:900px){
+  .bodymap-card{display:grid;grid-template-columns:392px minmax(0,1fr);column-gap:0;align-items:stretch}
+  .bodymap-card > .between{grid-column:1 / -1}
+  .bodymap-card > .bodystage{grid-column:1;grid-row:2;margin:0;height:auto;display:flex;align-items:center;justify-content:center;padding:10px 0 4px;max-width:none}
+  .bodymap-card > .bodystage svg{height:384px;width:auto;max-height:none}
+  .bodymap-card > .bodyinfo{grid-column:2;grid-row:2;align-self:stretch;margin:6px 0 0;padding:4px 0 2px 38px;border-left:1px solid var(--line);gap:18px;justify-content:flex-start}
+  .bodymap-card .bodyinfo .sub{text-align:left;min-height:46px;font-size:13px;line-height:1.5}
+  .bodymap-card .bodyinfo .legend{justify-content:flex-start;margin:0}
+  .bodymap-card .bodyinfo-foot{margin-top:auto}
+  .bodymap-card .bodyinfo-foot .divider{margin:0 0 14px}
+}
+
+@media (max-width:899px){
+  .bodystage{max-width:332px}
+}
+
+.bodyinfo-mid{display:none}
+@media (min-width:900px){
+  .bodyinfo-mid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r2);overflow:hidden}
+  .bodyinfo-mid .bms{background:#0B0B0B;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+  .bodyinfo-mid .k{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim2);font-weight:700}
+  .bodyinfo-mid .v{font-size:15px;font-weight:650;color:var(--txt);letter-spacing:-.01em}
+  .bodyinfo-mid .s{font-size:11px;color:var(--dim)}
+}
 </style>
 </head>
 <body>
@@ -1555,18 +1608,19 @@ function renderToday() {
     }).join('')}
   </div>
 
-  <div class="card">
-    <div class="between">
-      <div>
+  <div class="card watercard">
+    <div class="waterrow">
+      ${waterBottle(cups)}
+      <div class="grow">
         <div class="eyebrow">Water</div>
-        <div class="numline" style="margin-top:6px"><span class="h2" style="font-size:20px">${litres.toFixed(2)}</span><span class="unit">of 2.00 L</span></div>
+        <div class="numline" style="margin-top:6px"><span class="big" style="font-size:34px">${litres.toFixed(2)}</span><span class="unit">of 2.00 L</span></div>
+        <div class="tiny" style="margin-top:8px;color:var(--dim2)">${cups >= 8 ? 'Target hit for today.' : `${8 - cups} glass${8 - cups === 1 ? '' : 'es'} to go · 250 ml each`}</div>
+        <div class="waterticks">
+          ${Array.from({ length: 8 }, (_, i) => `<button class="wtick${i < cups ? ' on' : ''}" data-act="water-set" data-n="${i + 1}" aria-label="Set ${i + 1} glasses"></button>`).join('')}
+        </div>
+        <button class="btn sm" data-act="water-add" style="margin-top:14px">+ 250 ml</button>
       </div>
-      <button class="chip" data-act="water-add">+ glass</button>
     </div>
-    <div class="glasses">
-      ${Array.from({ length: 8 }, (_, i) => `<button class="glass ${i < cups ? 'on' : ''}" data-act="water-set" data-n="${i + 1}" aria-label="Set ${i + 1} glasses"><i></i></button>`).join('')}
-    </div>
-    <div class="tiny" style="margin-top:10px;color:var(--dim2)">${cups >= 8 ? 'Target hit. Nice.' : `${8 - cups} glass${8 - cups === 1 ? '' : 'es'} to go · 250 ml each`}</div>
   </div>
 
   <div class="card">
@@ -1699,7 +1753,16 @@ function renderGoals() {
 let bodySide = 'front', selMuscle = null;
 const BODY_PATH = `M120.0,8.0 C104.0,8.0 94.0,20.0 94.0,37.0 C94.0,50.0 99.0,60.0 107.0,66.0 L109.0,72.0 C109.0,78.0 108.0,82.0 106.0,86.0 C99.0,88.0 93.0,90.0 87.0,94.0 C74.0,100.0 66.0,110.0 63.0,122.0 C61.0,140.0 58.0,164.0 56.0,186.0 C55.0,206.0 54.0,228.0 53.0,246.0 C52.0,256.0 52.0,266.0 53.0,272.0 C55.0,280.0 59.0,282.0 61.0,278.0 C63.0,270.0 64.0,260.0 65.0,252.0 C67.0,236.0 70.0,214.0 72.0,196.0 C74.0,182.0 76.0,164.0 78.0,150.0 C80.0,138.0 83.0,130.0 85.0,124.0 C87.0,132.0 88.0,144.0 88.0,158.0 C88.0,172.0 87.0,184.0 86.0,194.0 C85.0,206.0 85.0,214.0 85.0,224.0 C85.0,236.0 86.0,244.0 89.0,252.0 C90.0,264.0 91.0,282.0 92.0,300.0 C94.0,318.0 96.0,336.0 97.0,350.0 C98.0,368.0 98.0,388.0 97.0,406.0 C97.0,420.0 97.0,432.0 97.0,442.0 C97.0,452.0 97.0,460.0 98.0,466.0 L114.0,466.0 C114.0,458.0 112.0,450.0 111.0,442.0 C110.0,428.0 110.0,410.0 110.0,392.0 C111.0,372.0 112.0,358.0 113.0,344.0 C115.0,326.0 116.0,306.0 117.0,286.0 C117.0,272.0 117.0,262.0 117.0,254.0 C118.0,250.0 119.0,248.0 120.0,246.0 C120.0,246.0 121.0,248.0 122.0,250.0 C123.0,254.0 123.0,262.0 123.0,272.0 C123.0,286.0 124.0,306.0 125.0,326.0 C127.0,344.0 128.0,358.0 129.0,372.0 C130.0,392.0 130.0,410.0 130.0,428.0 C129.0,442.0 128.0,450.0 126.0,458.0 L126.0,466.0 C142.0,466.0 143.0,460.0 143.0,452.0 C143.0,442.0 143.0,432.0 143.0,420.0 C143.0,406.0 142.0,388.0 142.0,368.0 C143.0,350.0 144.0,336.0 146.0,318.0 C148.0,300.0 149.0,282.0 150.0,264.0 C151.0,252.0 154.0,244.0 155.0,236.0 C155.0,224.0 155.0,214.0 155.0,206.0 C154.0,194.0 153.0,184.0 152.0,172.0 C152.0,158.0 152.0,144.0 153.0,132.0 C155.0,124.0 157.0,130.0 160.0,138.0 C162.0,150.0 164.0,164.0 166.0,182.0 C168.0,196.0 170.0,214.0 173.0,236.0 C175.0,252.0 176.0,260.0 177.0,270.0 C179.0,278.0 181.0,282.0 185.0,280.0 C187.0,272.0 188.0,266.0 188.0,256.0 C187.0,246.0 186.0,228.0 185.0,206.0 C184.0,186.0 182.0,164.0 179.0,140.0 C177.0,122.0 174.0,110.0 166.0,100.0 C153.0,94.0 147.0,90.0 141.0,88.0 C134.0,86.0 132.0,82.0 131.0,78.0 L131.0,72.0 C133.0,66.0 141.0,60.0 146.0,50.0 C146.0,37.0 146.0,20.0 136.0,8.0 Z`;
 const BODY_DEFS = `<defs>
-      <linearGradient id="gHot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9aa8"/><stop offset="0.45" stop-color="#FF5C5C"/><stop offset="1" stop-color="#a80f38"/></linearGradient>
+      <pattern id="gAna" width="3.4" height="7.2" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+        <rect width="3.4" height="7.2" fill="#2B2325"/><rect width="1.15" height="7.2" fill="#3E3336"/>
+      </pattern>
+      <pattern id="gAnaHot" width="3.4" height="7.2" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+        <rect width="3.4" height="7.2" fill="#9FD32B"/><rect width="1.15" height="7.2" fill="#CDFF63"/>
+      </pattern>
+      <pattern id="gAnaWarm" width="3.4" height="7.2" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+        <rect width="3.4" height="7.2" fill="#6E6A34"/><rect width="1.15" height="7.2" fill="#9BA34E"/>
+      </pattern>
+      <linearGradient id="gHot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D8FF7A"/><stop offset="0.5" stop-color="#C8F751"/><stop offset="1" stop-color="#8FBF22"/></linearGradient>
       <linearGradient id="gSkin" x1="0.1" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#26272C"/><stop offset="0.5" stop-color="#191A1E"/><stop offset="1" stop-color="#101115"/></linearGradient>
       <linearGradient id="gRim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".30"/><stop offset=".35" stop-color="#ffffff" stop-opacity=".06"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
       <clipPath id="bodyClip"><path d="${BODY_PATH}"/></clipPath>
@@ -1710,46 +1773,151 @@ const BODY_MARK = {
 };
 function bodySVG(side) {
   const m = BODY_MARK[side] || BODY_MARK.front;
-  return `<svg id="bodySvg" viewBox="0 0 240 480" width="100%" style="display:block;position:relative;max-height:min(60vh,430px);margin:0 auto" role="img" aria-label="Muscle map, ${side} view">
+  return `<svg id="bodySvg" viewBox="-120 0 480 470" width="100%" style="display:block;position:relative;max-height:min(70vh,520px);margin:0 auto" role="img" aria-label="Anatomical muscle map, ${side} view">
     ${BODY_DEFS}
     <g class="base"><path d="${BODY_PATH}"/><path class="rim" d="${BODY_PATH}"/></g>
     <g class="halo" clip-path="url(#bodyClip)">${m.halo}</g>
     <g clip-path="url(#bodyClip)"><g class="ms">${m.mus}</g></g>
+    <g class="labels"></g>
   </svg>`;
 }
+function waterBottle(cups) {
+  const pct = clamp(num(cups) / 8, 0, 1);
+  const y = 198 - pct * 162;
+  const shape = 'M34 10H66V32C66 42 88 48 88 68V182Q88 196 74 196H26Q12 196 12 182V68C12 48 34 42 34 32Z';
+  return `<svg class="bottle" viewBox="0 0 100 206" role="img" aria-label="${cups} of 8 glasses of water">
+    <defs>
+      <clipPath id="bottleClip"><path d="${shape}"/></clipPath>
+      <linearGradient id="bottleFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4FF9B" stop-opacity=".92"/><stop offset="1" stop-color="#A9E32B" stop-opacity=".75"/></linearGradient>
+    </defs>
+    <g clip-path="url(#bottleClip)">
+      <g class="liquid" style="transform:translateY(${y}px)">
+        <path d="M-10 6 Q15 -2 40 6 T90 6 T140 6 V220 H-10Z" fill="url(#bottleFill)"/>
+      </g>
+      ${[0, 1, 2, 3].map(i => `<line x1="12" x2="88" y1="${44 + i * 38}" y2="${44 + i * 38}" stroke="rgba(255,255,255,.10)" stroke-width="1"/>`).join('')}
+    </g>
+    <path d="${shape}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.4"/>
+    <rect x="33" y="3" width="34" height="9" rx="3" fill="rgba(255,255,255,.28)"/>
+  </svg>`;
+}
+const MUSINFO = {
+  chest: ['Pushes the arms forward and together', 'Bench press, push-up, cable fly'],
+  shoulders: ['Lifts and rotates the arm overhead', 'Overhead press, lateral raise'],
+  biceps: ['Bends the elbow and turns the palm up', 'Barbell curl, chin-up'],
+  triceps: ['Straightens the elbow', 'Dips, pushdown, close-grip press'],
+  forearms: ['Grips and moves the wrist', 'Wrist curl, farmer carry'],
+  abs: ['Bends the trunk forward', 'Hanging leg raise, cable crunch'],
+  obliques: ['Twists and side-bends the trunk', 'Pallof press, side plank'],
+  lats: ['Pulls the arms down and back', 'Pull-up, row, pulldown'],
+  traps: ['Moves and steadies the shoulder blades', 'Shrug, face pull'],
+  lowerback: ['Keeps the spine upright', 'Back extension, deadlift'],
+  glutes: ['Extends the hip', 'Hip thrust, squat'],
+  quads: ['Straightens the knee', 'Squat, leg press, lunge'],
+  hamstrings: ['Bends the knee and extends the hip', 'Romanian deadlift, leg curl'],
+  calves: ['Points the foot down', 'Standing and seated calf raise']
+};
 function muscleInfo(m) {
   const st = muscleWeek()[m];
   const label = MUSCLES[m];
-  if (!st) return `<b style="color:var(--txt)">${label}</b> · not trained in the last 7 days`;
-  const d = daysSince(st.last);
-  const when = d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
-  const vol = st.sets ? `${st.sets} sets over ` : '';
-  return `<b style="color:var(--txt)">${label}</b> · last trained ${when} · ${vol}${st.sessions} session${st.sessions === 1 ? '' : 's'} this week`;
+  const fn = MUSINFO[m] ? `<span class="musfn">${MUSINFO[m][0]} · ${MUSINFO[m][1]}</span>` : '';
+  let line;
+  if (!st) line = `<b style="color:var(--txt)">${label}</b> not trained in the last 7 days`;
+  else {
+    const d = daysSince(st.last);
+    const when = d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
+    const vol = st.sets ? `${st.sets} sets over ` : '';
+    line = `<b style="color:var(--txt)">${label}</b> last trained ${when} · ${vol}${st.sessions} session${st.sessions === 1 ? '' : 's'} this week`;
+  }
+  return line + (fn ? `<br>${fn}` : '');
 }
+const LABELS = {
+  front: ['chest','shoulders','biceps','forearms','abs','obliques','quads','calves'],
+  back: ['traps','shoulders','triceps','forearms','lats','lowerback','glutes','hamstrings','calves']
+};
 function paintBody() {
   const st = muscleWeek();
   $$('#bodySvg [data-m]').forEach(el => {
     const m = el.dataset.m, s = st[m];
     el.classList.toggle('sel', selMuscle === m);
     el.classList.remove('hot');
-    if (!s) { el.style.fill = 'rgba(255,255,255,.10)'; el.style.filter = 'none'; return; }
+    if (!s) { el.style.fill = 'url(#gAna)'; el.style.filter = 'none'; el.style.opacity = 1; return; }
     const d = daysSince(s.last);
     if (d <= 2) {
-      el.style.fill = 'url(#gHot)';
-      el.style.filter = `drop-shadow(0 0 ${4 + 3 * (2 - d)}px rgba(244,63,94,.75))`;
+      el.style.fill = 'url(#gAnaHot)';
+      el.style.filter = `drop-shadow(0 0 ${2 + 1.5 * (2 - d)}px rgba(200,247,81,.38))`;
       el.classList.add('hot');
+      el.style.opacity = 1;
     } else {
-      el.style.fill = 'rgba(251,146,60,.72)';
-      el.style.filter = 'drop-shadow(0 0 4px rgba(251,146,60,.4))';
+      el.style.fill = 'url(#gAnaWarm)';
+      el.style.filter = 'drop-shadow(0 0 3px rgba(200,247,81,.18))';
+      el.style.opacity = .85;
     }
   });
   $$('#bodySvg [data-halo]').forEach(el => {
     const s = st[el.dataset.halo];
     if (!s) { el.style.opacity = 0; return; }
     const d = daysSince(s.last);
-    el.style.fill = d <= 2 ? '#FF5C5C' : '#E0B15C';
-    el.style.opacity = d <= 2 ? 0.42 : 0.24;
+    el.style.fill = d <= 2 ? '#C8F751' : '#9BA34E';
+    el.style.opacity = d <= 2 ? 0.30 : 0.16;
   });
+  labelBody();
+}
+function labelBody() {
+  const svg = document.getElementById('bodySvg'); if (!svg) return;
+  const layer = svg.querySelector('.labels'); if (!layer) return;
+  const items = [];
+  (LABELS[bodySide] || []).forEach(k => {
+    const els = svg.querySelectorAll('.ms [data-m="' + k + '"]');
+    if (!els.length) return;
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    els.forEach(el => { const b = el.getBBox(); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); });
+    items.push({ k, x: (x0 + x1) / 2, y: (y0 + y1) / 2 });
+  });
+  items.sort((a, b) => a.y - b.y);
+  let out = '', last = [-999, -999];
+  items.forEach((t, i) => {
+    const r = i % 2;
+    let y = Math.max(t.y, last[r] + 24);
+    y = Math.min(y, 452);
+    last[r] = y;
+    const px = r ? Math.max(t.x, 238 - t.x) : Math.min(t.x, 238 - t.x);
+    const tip = r ? 252 : -20;
+    const bend = r ? 244 : -12;
+    out += `<g class="lb${selMuscle === t.k ? ' on' : ''}" data-k="${t.k}">`
+      + `<polyline points="${px.toFixed(1)},${t.y.toFixed(1)} ${bend},${y.toFixed(1)} ${tip},${y.toFixed(1)}"/>`
+      + `<circle cx="${px.toFixed(1)}" cy="${t.y.toFixed(1)}" r="1.5"/>`
+      + `<text x="${(r ? 258 : -26).toFixed(1)}" y="${(y + 3.4).toFixed(1)}" text-anchor="${r ? 'start' : 'end'}">${MUSCLES[t.k].toUpperCase()}</text></g>`;
+  });
+  layer.innerHTML = out;
+  layer.querySelectorAll('.lb').forEach(g => g.addEventListener('click', e => {
+    e.stopPropagation();
+    selMuscle = g.dataset.k;
+    paintBody();
+    const el = document.getElementById('musInfo');
+    if (el) el.innerHTML = muscleInfo(selMuscle);
+    vibrate(5);
+  }));
+}
+
+function bodyMidStats() {
+  const st = muscleWeek();
+  const keys = Object.keys(MUSCLES);
+  let top = null, topSets = -1;
+  keys.forEach(k => { const v = st[k]; if (v && v.sets > topSets) { topSets = v.sets; top = k; } });
+  let rest = null, restDays = -1;
+  keys.forEach(k => {
+    const v = st[k];
+    const d = v ? daysSince(v.last) : 99;
+    if (d > restDays) { restDays = d; rest = k; }
+  });
+  const restTxt = restDays === 99 ? 'Not logged' : (restDays === 0 ? 'Today' : restDays + ' days');
+  const cells = [
+    ['Most work this week', top ? MUSCLES[top] : 'None yet', top ? topSets + ' sets' : ''],
+    ['Longest rest', rest ? MUSCLES[rest] : '-', restTxt],
+    ['Muscles hit', Object.keys(st).length + ' of ' + keys.length, 'last 7 days'],
+    ['Sessions', lastDays(7).reduce((a, k) => a + workoutsOn(k).length, 0), 'this week']
+  ];
+  return `<div class="bodyinfo-mid">${cells.map(c => `<div class="bms"><span class="k">${c[0]}</span><span class="v">${c[1]}</span><span class="s">${c[2]}</span></div>`).join('')}</div>`;
 }
 function bodyCard() {
   const st = muscleWeek();
@@ -1769,11 +1937,12 @@ function bodyCard() {
     <div class="bodystage">${bodySVG(bodySide)}</div>
     <div class="bodyinfo">
       <div class="legend">
-        <span><i style="background:#FF5C5C"></i>last 2 days</span>
-        <span><i style="background:#E0B15C"></i>earlier this week</span>
-        <span><i style="background:rgba(255,255,255,.14)"></i>not hit</span>
+        <span><i style="background:#C8F751"></i>last 2 days</span>
+        <span><i style="background:#9BA34E"></i>earlier this week</span>
+        <span><i style="background:#4A3A3D"></i>not hit</span>
       </div>
       <div class="sub" id="musInfo" style="text-align:center;min-height:20px">${selMuscle ? muscleInfo(selMuscle) : 'Tap a muscle to see when you last trained it.'}</div>
+      ${bodyMidStats()}
       <div class="bodyinfo-foot">
         ${skipped.length
           ? `<div class="divider"></div><div class="tiny" style="font-weight:700;color:var(--dim);margin-bottom:7px">Skipping this week</div>
