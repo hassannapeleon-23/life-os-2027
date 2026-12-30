@@ -160,7 +160,7 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;
   padding:6px 10px calc(6px + env(safe-area-inset-bottom));
   background:rgba(9,9,16,.78);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);
   border-top:1px solid var(--line)}
-.tabinner{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);position:relative}
+.tabinner{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(7,1fr);position:relative}
 .tab{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 6px;
   color:var(--dim2);font-size:10.5px;font-weight:700;letter-spacing:.02em;transition:color .25s,transform .25s var(--ease);z-index:2}
 .tab svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--ease)}
@@ -168,6 +168,7 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;
 .tab.on svg{transform:translateY(-1px) scale(1.06);filter:drop-shadow(0 0 10px rgba(200,247,81,.85))}
 .tab.on::after{content:"";position:absolute;top:2px;width:22px;height:3px;border-radius:99px;background:var(--grad);box-shadow:0 0 12px rgba(200,247,81,.9)}
 .tab:active{transform:scale(.93)}
+@media (max-width:440px){.tab{font-size:9px;letter-spacing:0;padding:8px 0 5px}.tab svg{width:21px;height:21px}.tab.on::after{width:18px}}
 
 /* ---------- sheets ---------- */
 .scrim{position:fixed;inset:0;z-index:60;background:rgba(3,3,8,.66);backdrop-filter:blur(6px);
@@ -723,6 +724,7 @@ input.i::placeholder{color:var(--dim2)}
   <section id="s-fuel" class="screen" aria-label="Food"></section>
   <section id="s-stats" class="screen" aria-label="Progress"></section>
   <section id="s-coach" class="screen" aria-label="Coach"></section>
+  <section id="s-vault" class="screen" aria-label="Money Vault"></section>
 </main>
 
 <nav class="tabs" aria-label="Sections">
@@ -731,9 +733,13 @@ input.i::placeholder{color:var(--dim2)}
       <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-5.5h5V20"/></svg>
       <span>Today</span>
     </button>
-    <button class="tab" data-tab="goals" aria-label="Goals">
+    <button class="tab" data-tab="goals" aria-label="Goals Chamber">
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>
-      <span>Goals</span>
+      <span>Chamber</span>
+    </button>
+    <button class="tab" data-tab="vault" aria-label="Money Vault">
+      <svg viewBox="0 0 24 24"><rect x="3.2" y="4.4" width="17.6" height="15.2" rx="2.6"/><circle cx="12" cy="12" r="3.6"/><path d="M12 8.4V6.6M12 17.4v-1.8M8.4 12H6.6M17.4 12h-1.8"/></svg>
+      <span>Vault</span>
     </button>
     <button class="tab" data-tab="train" aria-label="Training">
       <svg viewBox="0 0 24 24"><path d="M6.5 8.5v7M3.5 10.5v3M17.5 8.5v7M20.5 10.5v3M6.5 12h11"/></svg>
@@ -804,13 +810,23 @@ input.i::placeholder{color:var(--dim2)}
     </div>
     <div class="ob-step" data-step="3">
       <div class="eyebrow" style="margin-bottom:10px">Step 4 of 4</div>
-      <h1 style="font-size:26px;font-weight:800;letter-spacing:-.035em">What is 2027 for?</h1>
-      <p class="sub" style="margin:8px 0 18px">Sets your daily calorie target.</p>
-      <div id="obGoal">
-        <button class="card tap" data-goal="lose" style="width:100%;text-align:left;margin-bottom:8px"><div class="row"><div class="ico"><span data-ico="trenddown" data-sz="18" style="display:inline-flex;align-items:center;justify-content:center"></span></div><div class="grow"><div class="h2" style="font-size:15px">Lean down</div><div class="tiny">Around 20% under maintenance</div></div></div></button>
-        <button class="card tap" data-goal="maintain" style="width:100%;text-align:left;margin-bottom:8px"><div class="row"><div class="ico"><span data-ico="scale" data-sz="18" style="display:inline-flex;align-items:center;justify-content:center"></span></div><div class="grow"><div class="h2" style="font-size:15px">Stay the same</div><div class="tiny">Eat at maintenance</div></div></div></button>
-        <button class="card tap" data-goal="gain" style="width:100%;text-align:left;margin-bottom:8px"><div class="row"><div class="ico"><span data-ico="trendup" data-sz="18" style="display:inline-flex;align-items:center;justify-content:center"></span></div><div class="grow"><div class="h2" style="font-size:15px">Build muscle</div><div class="tiny">Around 12% over maintenance</div></div></div></button>
+      <h1 style="font-size:26px;font-weight:800;letter-spacing:-.035em">Your goals for 2027</h1>
+      <p class="sub" style="margin:8px 0 18px">Write what you actually want, in your own words. Add as many as you like, or skip and do it later.</p>
+
+      <div class="tiny" style="font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">Nutrition target</div>
+      <p class="tiny" style="margin-bottom:8px">Only sets your daily calorie number. This is not your goal.</p>
+      <div class="chips" id="obGoal" style="margin-bottom:22px">
+        <button type="button" class="chip sel" data-goal="lose">Lean down</button>
+        <button type="button" class="chip" data-goal="maintain">Maintain</button>
+        <button type="button" class="chip" data-goal="gain">Build muscle</button>
       </div>
+
+      <div class="between" style="margin-bottom:8px">
+        <div class="tiny" style="font-weight:700;letter-spacing:.08em;text-transform:uppercase">Your goals</div>
+        <button type="button" class="btn sm ghost" id="obAddGoal" style="padding:6px 12px;font-size:12px">+ Add another</button>
+      </div>
+      <div id="obGoals"></div>
+      <button type="button" class="btn sm ghost" id="obSkipGoals" style="width:100%;margin-top:8px">Skip - I will add goals later</button>
     </div>
   </div>
   <div class="dots" id="obDots"><i class="on"></i><i></i><i></i><i></i></div>
@@ -1153,60 +1169,83 @@ function moneyFmt(n) {
 }
 function moneyBalance(g) { return (g.txns || []).reduce((a, t) => a + num(t.amount), 0); }
 function moneyPct(g) { return g.target ? clamp(moneyBalance(g) / num(g.target), 0, 1) : 0; }
-function moneyCard() {
+function moneyLeft(g) { return Math.max(0, num(g.target) - moneyBalance(g)); }
+function renderVault() {
   const pots = S.money || [];
-  return `<div class="card">
+  const total = pots.reduce((a, g) => a + moneyBalance(g), 0);
+  const targets = pots.reduce((a, g) => a + num(g.target), 0);
+  const left = Math.max(0, targets - total);
+  const el = $('#s-vault');
+  if (!el) return;
+  el.innerHTML = `
+  <div class="card glow">
     <div class="between" style="align-items:flex-start">
-      <div>
-        <div class="eyebrow">Money goals</div>
-        <div class="h2" style="margin-top:6px">Saving pots</div>
-        <div class="tiny" style="margin-top:6px">A tracker for your own goals - not a bank, no real money moves.</div>
+      <div class="grow">
+        <div class="eyebrow">Money Vault</div>
+        <div class="big" style="font-size:31px;margin-top:10px">${moneyFmt(total)}</div>
+        <div class="tiny" style="margin-top:6px">${pots.length
+          ? pots.length + ' ' + (pots.length === 1 ? 'account' : 'accounts') + ' · ' + moneyFmt(left) + ' left to reach the targets'
+          : 'No accounts yet'}</div>
       </div>
       <button class="btn sm" data-act="money-new">+ New</button>
     </div>
-    ${pots.length ? pots.map(g => {
-      const bal = moneyBalance(g), p = moneyPct(g), done = p >= 1;
-      const last = (g.txns || []).slice(-1)[0];
-      return `<div class="pot ${done ? 'done' : ''}" style="margin-top:14px">
-        <div class="between" style="align-items:flex-start">
-          <div class="grow">
-            <div class="h2" style="font-size:15px">${esc(g.title)}</div>
-            <div class="tiny" style="margin-top:4px">${last ? 'last ' + (num(last.amount) >= 0 ? '+' : '') + moneyFmt(last.amount) + ' · ' + fmtDate(new Date(last.ts).toISOString().slice(0, 10)) : 'no deposits yet'}</div>
-          </div>
-          <div style="text-align:right">
-            <div class="big" style="font-size:22px" data-count="${Math.round(bal)}">${Math.round(bal)}</div>
-            <div class="tiny">of ${moneyFmt(g.target)}</div>
-          </div>
+    <div class="tiny" style="margin-top:12px">A tracker for money you are setting aside. No real money moves.</div>
+  </div>
+
+  ${pots.length ? pots.map(g => {
+    const bal = moneyBalance(g), p = moneyPct(g), done = p >= 1, rem = moneyLeft(g);
+    const txns = (g.txns || []).slice(-3).reverse();
+    return `<div class="card" style="margin-bottom:10px">
+      <div class="between" style="align-items:flex-start">
+        <div class="grow">
+          <div class="h2" style="font-size:15.5px">${esc(g.title)}</div>
+          <div class="tiny" style="margin-top:5px">${g.deadline ? 'aiming for ' + fmtDate(g.deadline) : 'no date set'}${done ? ' · target reached' : ''}</div>
         </div>
-        ${bar(p, done ? 'cool' : '')}
-        <div class="row" style="gap:8px;margin-top:12px">
-          <button class="btn sm grow" data-act="money-deposit" data-id="${g.id}">+ Add money</button>
-          <button class="btn sm ghost grow" data-act="money-withdraw" data-id="${g.id}">Take out</button>
-          <button class="btn sm ghost" data-act="money-history" data-id="${g.id}" aria-label="History">History</button>
+        <div style="text-align:right">
+          <div class="big" style="font-size:22px">${moneyFmt(bal)}</div>
+          <div class="tiny">of ${moneyFmt(g.target)}</div>
         </div>
-      </div>`;
-    }).join('') : `<div class="empty" style="margin-top:14px"><div class="tiny">No saving pots yet. Make one for something you are saving toward.</div>
-      <button class="btn" data-act="money-new" style="margin-top:12px">Create a pot</button></div>`}
-  </div>`;
+      </div>
+      ${bar(p, done ? 'cool' : '')}
+      <div class="between" style="margin-top:8px">
+        <div class="tiny">${rem > 0 ? moneyFmt(rem) + ' to go' : 'target reached'}</div>
+        <div class="tiny">${Math.round(p * 100)}%</div>
+      </div>
+      <div class="row" style="gap:8px;margin-top:12px">
+        <button class="btn sm grow" data-act="money-deposit" data-id="${g.id}">+ Add money</button>
+        <button class="btn sm ghost grow" data-act="money-withdraw" data-id="${g.id}">Take out</button>
+        <button class="btn sm ghost" data-act="money-history" data-id="${g.id}" aria-label="Record">Record</button>
+      </div>
+      ${txns.length ? `<div style="margin-top:12px;border-top:1px solid var(--hair);padding-top:10px">
+        ${txns.map(t => `<div class="between" style="margin-top:6px">
+          <div class="tiny">${esc(t.note || (num(t.amount) >= 0 ? 'Deposit' : 'Withdrawal'))} · ${fmtDate(new Date(t.ts).toISOString().slice(0, 10))}</div>
+          <div class="tiny" style="font-weight:700;color:${num(t.amount) >= 0 ? '#a3e635' : '#fda4af'}">${num(t.amount) >= 0 ? '+' : ''}${moneyFmt(t.amount)}</div>
+        </div>`).join('')}
+      </div>` : ''}
+    </div>`;
+  }).join('') : `<div class="card center" style="padding:28px 18px">
+      <div style="font-size:32px;margin-bottom:10px">${ico('coin', 30)}</div>
+      <div class="h2">The vault is empty</div>
+      <p class="sub" style="margin:6px 0 14px">Open an account for something you are saving toward.</p>
+      <button class="btn" data-act="money-new">Open an account</button>
+    </div>`}`;
 }
-const _goalsRender = renderGoals;
-renderGoals = function () {
-  _goalsRender();
-  const el = document.getElementById('s-goals');
-  if (el) el.insertAdjacentHTML('beforeend', moneyCard());
-};
+
 function sheetMoneyNew() {
-  openSheet('New saving pot', `
-    <div style="margin-bottom:12px"><div class="tiny" style="font-weight:700;margin-bottom:6px">What are you saving for</div>
-      <input class="i" id="mTitle" placeholder="e.g. New laptop" autocomplete="off"></div>
-    <div style="margin-bottom:12px"><div class="tiny" style="font-weight:700;margin-bottom:6px">Target (EGP)</div>
-      <input class="i" id="mTarget" inputmode="decimal" placeholder="20000"></div>
-    <button class="btn block" id="mSave">Create pot</button>`);
+  openSheet('New vault account', `
+    <p class="sub" style="margin-bottom:12px">What are you setting money aside for?</p>
+    <label class="f"><span>Name</span><input class="i" id="mTitle" placeholder="Write it in your own words" autocomplete="off" maxlength="48"></label>
+    <label class="f"><span>Target amount (EGP)</span><input class="i" id="mTarget" inputmode="decimal" placeholder="optional"></label>
+    <label class="f"><span>Aiming for (optional)</span><input class="i" id="mDate" type="date"></label>
+    <label class="f"><span>Already saved (optional)</span><input class="i" id="mStart" inputmode="decimal" placeholder="0"></label>
+    <button class="btn block" id="mSave">Open account</button>`);
   $('#mSave').addEventListener('click', () => {
-    const title = $('#mTitle').value.trim(), target = num($('#mTarget').value);
+    const title = $('#mTitle').value.trim();
     if (!title) { toast('Give it a name'); return; }
-    S.money.push({ id: uid(), title, target: target || 0, txns: [], created: Date.now() });
-    save(); closeSheet(); toast('Pot created'); render(); vibrate(10);
+    const start = num($('#mStart').value);
+    S.money.push({ id: uid(), title, target: num($('#mTarget').value) || 0, deadline: $('#mDate').value || '',
+      txns: start > 0 ? [{ id: uid(), ts: Date.now(), amount: start, note: 'Opening balance' }] : [], created: Date.now() });
+    save(); closeSheet(); toast('Account opened'); render(); vibrate(10);
   });
 }
 function sheetMoneyMove(id, dir) {
@@ -1532,7 +1571,7 @@ async function coachSend(q) {
 
 /* ---------- navigation ---------- */
 let TAB = 'today';
-const RENDER = { today: renderToday, goals: renderGoals, train: renderTrain, fuel: renderFuel, stats: renderStats, coach: renderCoach };
+const RENDER = { today: renderToday, goals: renderGoals, vault: renderVault, train: renderTrain, fuel: renderFuel, stats: renderStats, coach: renderCoach };
 function go(tab) {
   TAB = tab;
   $$('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + tab));
@@ -1580,8 +1619,10 @@ function goalRow(g, big) {
           ${(g.horizon === 'life') ? '<span class="hbadge">Life</span>' : ''}
           ${done ? '<span class="pill ok">done</span>' : ''}
         </div>
-        <div class="tiny" style="margin:3px 0 8px">${round1(num(g.current))} / ${round1(num(g.target))} ${esc(g.unit || '')}${g.deadline ? ' · by ' + fmtDate(g.deadline) : ''}</div>
-        ${bar(p, done ? 'cool' : '')}
+        <div class="tiny" style="margin:3px 0 8px">${num(g.target) > 0
+          ? round1(num(g.current)) + ' / ' + round1(num(g.target)) + ' ' + esc(g.unit || '') + (g.deadline ? ' · by ' + fmtDate(g.deadline) : '')
+          : (g.deadline ? 'by ' + fmtDate(g.deadline) : (cat.label || 'goal'))}</div>
+        ${num(g.target) > 0 ? bar(p, done ? 'cool' : '') : ''}
       </div>
       <button class="del" data-act="goal-plus" data-id="${g.id}" style="width:36px;height:36px;font-size:17px;color:#d9f99d;background:rgba(163,230,53,.12);border-color:rgba(163,230,53,.28)" aria-label="Add progress">+</button>
     </div>
@@ -1774,7 +1815,7 @@ function renderGoals() {
   <div class="card glow">
     <div class="between" style="align-items:flex-start">
       <div class="grow">
-        <div class="eyebrow">2027 goals</div>
+        <div class="eyebrow">Goals Chamber</div>
         <div style="margin-top:10px"><span class="big" data-count="${all.length}">${all.length}</span><span class="sub" style="font-weight:600"> ${all.length === 1 ? 'goal' : 'goals'}</span></div>
         <div class="sub" style="margin-top:8px">${active.length} in motion · ${done.length} done</div>
         <button class="btn sm" data-act="new-goal" style="margin-top:14px">+ New goal</button>
@@ -2574,38 +2615,59 @@ function sheetGoal(id) {
   const cats = Object.entries(CATS).map(([k, v]) => [k, `${v.e} ${v.label}`]);
   openSheet(g ? 'Edit goal' : 'New goal', `
     <form id="fGoal">
-      <label class="f"><span>Goal</span><input class="i" name="title" placeholder="e.g. Bench press 80 kg" maxlength="48" value="${g ? esc(g.title) : ''}" required></label>
-      <label class="f"><span>Category</span>${chipGroup('cat', cats, g ? g.cat : 'fitness', 'cat')}</label>
-      <label class="f"><span>Horizon</span>${chipGroup('hz', [['life', 'Life goal'], ['year', 'This year'], ['quarter', 'This quarter']], g ? (g.horizon || 'year') : 'year', 'hz')}</label>
-      <div class="two">
-        <label class="f"><span>Target</span><input class="i" name="target" type="number" inputmode="decimal" step="any" value="${g ? g.target : ''}" placeholder="100" required></label>
-        <label class="f"><span>Unit</span><input class="i" name="unit" placeholder="kg, pages, EGP" maxlength="12" value="${g ? esc(g.unit || '') : ''}"></label>
+      <label class="f"><span>Goal</span><input class="i" name="title" placeholder="Say it in your own words" maxlength="60" value="${g ? esc(g.title) : ''}" required></label>
+      <label class="f"><span>Kind</span>${chipGroup('cat', cats, g ? g.cat : 'fitness', 'cat')}</label>
+      <label class="f"><span>When</span>${chipGroup('hz', [['life', 'Life goal'], ['year', 'This year'], ['quarter', 'This quarter']], g ? (g.horizon || 'year') : 'year', 'hz')}</label>
+      <div class="two" data-gf="nums">
+        <label class="f"><span>Target (optional)</span><input class="i" name="target" type="number" inputmode="decimal" step="any" value="${g && num(g.target) ? g.target : ''}" placeholder="100"></label>
+        <label class="f"><span>Unit</span><input class="i" name="unit" placeholder="kg, pages, sessions" maxlength="12" value="${g ? esc(g.unit || '') : ''}"></label>
       </div>
-      <div class="two">
-        <label class="f"><span>${g ? 'Progress now' : 'Starting point'}</span><input class="i" name="current" type="number" inputmode="decimal" step="any" value="${g ? g.current : 0}"></label>
-        <label class="f"><span>Deadline</span><input class="i" name="deadline" type="date" value="${g && g.deadline ? g.deadline : ''}"></label>
+      <div data-gf="current">
+        <label class="f"><span>${g ? 'Progress now' : 'Starting point'}</span><input class="i" name="current" type="number" inputmode="decimal" step="any" value="${g ? num(g.current) : 0}"></label>
       </div>
+      <label class="f"><span>Deadline (optional)</span><input class="i" name="deadline" type="date" value="${g && g.deadline ? g.deadline : ''}"></label>
+      <p class="tiny" data-gf="moneyhint" style="display:none;margin:-4px 0 10px">Money goals live in the Money Vault. Creating this one opens an account there.</p>
       <button class="btn block" type="submit" style="margin-top:4px">${g ? 'Save changes' : 'Create goal'}</button>
       ${g ? `<button class="btn block ghost" type="button" id="delGoal" style="margin-top:10px;color:#fda4af">Delete goal</button>` : ''}
     </form>`);
   const root = $('#sheetBody');
   bindChipGroups(root);
+  const syncFields = () => {
+    const cat = chipVal(root, 'cat', 'cat') || 'fitness';
+    const simple = cat === 'skill' || cat === 'other' || cat === 'money';
+    $('[data-gf=nums]', root).style.display = simple ? 'none' : '';
+    $('[data-gf=current]', root).style.display = simple ? 'none' : '';
+    $('[data-gf=moneyhint]', root).style.display = cat === 'money' ? '' : 'none';
+  };
+  const catGroup = $('[data-chipgroup=cat]', root);
+  if (catGroup) catGroup.addEventListener('click', () => setTimeout(syncFields, 0));
+  syncFields();
   $('#fGoal').addEventListener('submit', e => {
     e.preventDefault();
     const f = e.target;
+    const cat = chipVal(root, 'cat', 'cat') || 'fitness';
+    const simple = cat === 'skill' || cat === 'other';
     const data = {
-      title: f.elements['title'].value.trim(), cat: chipVal(root, 'cat', 'cat') || 'fitness',
-      target: num(f.elements['target'].value), unit: f.elements['unit'].value.trim(),
-      current: num(f.elements['current'].value), deadline: f.elements['deadline'].value || '',
+      title: f.elements['title'].value.trim(), cat,
+      target: simple ? 0 : num(f.elements['target'].value),
+      unit: simple ? '' : f.elements['unit'].value.trim(),
+      current: simple ? 0 : num(f.elements['current'].value),
+      deadline: f.elements['deadline'].value || '',
       horizon: chipVal(root, 'hz', 'hz') || 'year'
     };
-    if (!data.title || !data.target) return;
+    if (!data.title) { toast('Give the goal a name'); return; }
+    if (cat === 'money' && !g) {
+      S.money.push({ id: uid(), title: data.title, target: data.target, deadline: data.deadline, txns: [], created: Date.now() });
+      save(); closeSheet(); render(); vibrate(10); toast('Opened in the Money Vault');
+      go('vault'); addXp(15);
+      return;
+    }
     if (g) Object.assign(g, data);
     else S.goals.push(Object.assign({ id: uid(), created: Date.now() }, data));
     save(); closeSheet(); render(); vibrate(10);
     toast(g ? 'Goal updated' : 'Goal created');
     if (!g) addXp(15);
-    if (data.current >= data.target) confetti(30);
+    if (data.target > 0 && data.current >= data.target) confetti(30);
   });
   if (g) $('#delGoal').addEventListener('click', () => {
     if (!confirm('Delete this goal?')) return;
@@ -2811,6 +2873,23 @@ function obInit() {
       onboarded: true
     };
     S.targets = autoTargets(S.profile);
+    $$('#obGoals [data-obrow]').forEach(row => {
+      const title = ($('[data-ob=name]', row).value || '').trim();
+      if (!title) return;
+      const cat = (($('[data-obcat].sel', row) || {}).dataset || {}).obcat || 'other';
+      const isMoney = cat === 'money';
+      const simple = cat === 'other';
+      const target = isMoney ? num($('[data-ob=amount]', row).value)
+        : simple ? 0 : num($('[data-ob=target]', row).value);
+      const current = isMoney ? num($('[data-ob=saved]', row).value) : 0;
+      const unit = isMoney ? 'EGP' : simple ? '' : ($('[data-ob=unit]', row).value || '').trim();
+      const deadline = $('[data-ob=deadline]', row).value || '';
+      if (isMoney) {
+        S.money.push({ id: uid(), title, target, deadline, txns: current > 0 ? [{ id: uid(), ts: Date.now(), amount: current, note: 'Opening balance' }] : [], created: Date.now() });
+      } else {
+        S.goals.push({ id: uid(), title, cat, target, current, unit, deadline, horizon: 'year' });
+      }
+    });
     if (!S.weight.length) S.weight.push({ date: dayKey(), kg: w });
     save();
     $('#onboard').classList.remove('on');
@@ -2826,15 +2905,68 @@ function obInit() {
     b.style.borderColor = 'rgba(200,247,81,.75)'; b.style.background = 'rgba(200,247,81,.16)';
     ob.activity = num(b.dataset.act); vibrate(6);
   }));
-  $$('#obGoal [data-goal]').forEach(b => b.addEventListener('click', () => {
-    $$('#obGoal [data-goal]').forEach(x => { x.style.borderColor = 'var(--line)'; x.style.background = ''; });
-    b.style.borderColor = 'rgba(200,247,81,.75)'; b.style.background = 'rgba(200,247,81,.16)';
+  $('#obGoal').addEventListener('click', e => {
+    const b = e.target.closest('[data-goal]'); if (!b) return;
+    $$('#obGoal [data-goal]').forEach(x => x.classList.toggle('sel', x === b));
     ob.goal = b.dataset.goal; vibrate(6);
-  }));
+  });
+  $('#obAddGoal').addEventListener('click', () => { obAddGoalRow(); vibrate(6); });
+  $('#obSkipGoals').addEventListener('click', () => {
+    $$('#obGoals [data-obrow]').forEach(r => { const n = $('[data-ob=name]', r); if (n) n.value = ''; });
+    obShow(3); toast('No goals added - the Goals tab is ready when you are');
+  });
+  $('#obGoals').addEventListener('click', e => {
+    const del = e.target.closest('[data-obdel]');
+    if (del) { const row = del.closest('[data-obrow]'); if (row && $$('#obGoals [data-obrow]').length > 1) { row.remove(); vibrate(6); } else if (row) { $('[data-ob=name]', row).value = ''; } return; }
+    const chip = e.target.closest('[data-obcat]');
+    if (chip) {
+      const row = chip.closest('[data-obrow]');
+      $$('[data-obcat]', row).forEach(c => c.classList.toggle('sel', c === chip));
+      obGoalFields(row); vibrate(4);
+    }
+  });
+  obAddGoalRow();
   // pre-select current values
   $$('#obAct [data-act="1.55"]').forEach(b => { b.style.borderColor = 'rgba(200,247,81,.75)'; b.style.background = 'rgba(200,247,81,.16)'; });
-  $$('#obGoal [data-goal="lose"]').forEach(b => { b.style.borderColor = 'rgba(200,247,81,.75)'; b.style.background = 'rgba(200,247,81,.16)'; });
   obShow(0);
+}
+
+function obAddGoalRow() {
+  const wrap = $('#obGoals');
+  const row = document.createElement('div');
+  row.className = 'card';
+  row.setAttribute('data-obrow', '');
+  row.style.cssText = 'margin-bottom:8px;padding:12px 12px 10px';
+  row.innerHTML = `
+    <div class="row" style="gap:8px;margin-bottom:8px">
+      <input class="i" data-ob="name" placeholder="What do you want?" maxlength="60" style="flex:1">
+      <button type="button" class="del" data-obdel aria-label="Remove goal">✕</button>
+    </div>
+    <div class="chips" style="margin-bottom:8px">
+      ${[['fitness', 'Training'], ['money', 'Money'], ['skill', 'Study'], ['mind', 'Mind'], ['health', 'Health'], ['other', 'Life']].map(([c, l]) =>
+        `<button type="button" class="chip ${c === 'other' ? 'sel' : ''}" data-obcat="${c}" style="font-size:12px;padding:7px 11px">${l}</button>`).join('')}
+    </div>
+    <div data-obnums class="two" style="display:none">
+      <label class="f"><span data-obnumlabel>Target</span><input class="i" data-ob="target" type="number" step="any" inputmode="decimal" placeholder="optional"></label>
+      <label class="f"><span>Unit</span><input class="i" data-ob="unit" maxlength="12" placeholder="kg, pages"></label>
+    </div>
+    <div data-obmoney class="two" style="display:none">
+      <label class="f"><span>Amount (EGP)</span><input class="i" data-ob="amount" type="number" step="any" inputmode="decimal" placeholder="optional"></label>
+      <label class="f"><span>Saved so far</span><input class="i" data-ob="saved" type="number" step="any" inputmode="decimal" placeholder="0"></label>
+    </div>
+    <label class="f"><span>Deadline (optional)</span><input class="i" data-ob="deadline" type="date"></label>`;
+  wrap.appendChild(row);
+  const first = $('[data-ob=name]', row);
+  if (first && wrap.children.length > 1) first.focus({ preventScroll: true });
+  return row;
+}
+function obGoalFields(row) {
+  const cat = (($('[data-obcat].sel', row) || {}).dataset || {}).obcat || 'other';
+  const nums = $('[data-obnums]', row), money = $('[data-obmoney]', row);
+  nums.style.display = (cat === 'fitness' || cat === 'skill' || cat === 'mind' || cat === 'health') ? '' : 'none';
+  money.style.display = cat === 'money' ? '' : 'none';
+  const lbl = $('[data-obnumlabel]', row);
+  if (lbl) lbl.textContent = cat === 'skill' ? 'How many' : cat === 'mind' ? 'How many' : 'Target';
 }
 
 /* ============================================================
