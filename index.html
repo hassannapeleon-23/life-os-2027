@@ -767,7 +767,7 @@ function renderGoals() {
     <div class="between" style="align-items:flex-start">
       <div class="grow">
         <div class="eyebrow">2027 goals</div>
-        <div style="margin-top:10px"><span class="big" data-count="${all.length}">0</span><span class="sub" style="font-weight:600"> goals</span></div>
+        <div style="margin-top:10px"><span class="big" data-count="${all.length}">0</span><span class="sub" style="font-weight:600"> ${all.length === 1 ? 'goal' : 'goals'}</span></div>
         <div class="sub" style="margin-top:8px">${active.length} in motion · ${done.length} done</div>
         <button class="btn sm" data-act="new-goal" style="margin-top:14px">+ New goal</button>
       </div>
@@ -814,7 +814,7 @@ function renderTrain() {
     <div class="between" style="align-items:flex-start">
       <div class="grow">
         <div class="eyebrow">This week</div>
-        <div style="margin-top:10px"><span class="big" data-count="${weekSessions}">0</span><span class="sub" style="font-weight:600"> sessions</span></div>
+        <div style="margin-top:10px"><span class="big" data-count="${weekSessions}">0</span><span class="sub" style="font-weight:600"> ${weekSessions === 1 ? 'session' : 'sessions'}</span></div>
         <div class="sub" style="margin-top:8px">${weekMin} min trained · ${weekBurn} kcal burned</div>
         <button class="btn sm" data-act="new-workout" style="margin-top:14px">+ Log workout</button>
       </div>
@@ -1071,7 +1071,7 @@ function renderStats() {
     <div class="listrow"><div class="grow" style="font-size:13.5px;font-weight:650">Sessions this month</div><div class="num h2" style="font-size:14px">${monthSessions}</div></div>
     <div class="listrow"><div class="grow" style="font-size:13.5px;font-weight:650">Meals logged</div><div class="num h2" style="font-size:14px">${S.meals.length}</div></div>
     <div class="listrow"><div class="grow" style="font-size:13.5px;font-weight:650">Goals completed</div><div class="num h2" style="font-size:14px">${S.goals.filter(g => goalPct(g) >= 1).length}</div></div>
-    <div class="listrow"><div class="grow" style="font-size:13.5px;font-weight:650">Current streak</div><div class="num h2" style="font-size:14px">${streak()} days</div></div>
+    <div class="listrow"><div class="grow" style="font-size:13.5px;font-weight:650">Current streak</div><div class="num h2" style="font-size:14px">${streak()} ${streak() === 1 ? 'day' : 'days'}</div></div>
   </div>
 
   <div class="card">
