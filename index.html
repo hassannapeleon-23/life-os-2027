@@ -248,6 +248,24 @@ select.i{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmln
 @keyframes splash{0%{transform:scale(1)}45%{transform:scale(1.22) translateY(-4px)}100%{transform:scale(1)}}
 .splash{animation:splash .5s var(--ease)}
 
+/* body map */
+.seg{display:flex;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{padding:6px 12px;border-radius:9px;font-size:12px;font-weight:700;color:var(--dim);transition:all .25s var(--ease)}
+.seg button.on{background:rgba(255,255,255,.15);color:#fff;box-shadow:0 2px 10px -4px rgba(0,0,0,.8)}
+.bodystage{position:relative;margin:8px auto 0;width:100%;max-width:250px}
+.bodystage::before{content:"";position:absolute;inset:8% 10% 6%;border-radius:50%;
+  background:radial-gradient(circle at 50% 42%,rgba(139,92,246,.22),transparent 62%);filter:blur(14px)}
+.mus{fill:rgba(255,255,255,.055);stroke:rgba(255,255,255,.09);stroke-width:1;cursor:pointer;
+  transition:fill .55s var(--ease),filter .6s var(--ease),stroke .3s}
+.mus.sel{stroke:#fff;stroke-width:1.7}
+.base{fill:#101019;stroke:rgba(255,255,255,.11);stroke-width:1.2}
+@keyframes bodyPulse{0%,100%{opacity:1}50%{opacity:.68}}
+.mus.hot{animation:bodyPulse 2.8s ease-in-out infinite}
+.legend{display:flex;gap:14px;justify-content:center;margin-top:4px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--dim2);font-weight:600}
+.legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.musline{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
 /* misc */
 .hidden{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -470,6 +488,85 @@ function autoTargets(p) {
 }
 function T() { if (!S.targets) S.targets = autoTargets(S.profile); return S.targets; }
 function recalc() { S.targets = autoTargets(S.profile); save(); }
+
+const MUSCLES = {
+  chest: 'Chest', shoulders: 'Shoulders', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Forearms',
+  abs: 'Abs', obliques: 'Obliques', lats: 'Lats', traps: 'Traps', lowerback: 'Lower back',
+  glutes: 'Glutes', quads: 'Quads', hamstrings: 'Hamstrings', calves: 'Calves'
+};
+const TYPE_MUSCLES = {
+  strength: ['chest', 'shoulders', 'triceps', 'lats', 'quads'],
+  cardio: ['quads', 'hamstrings', 'calves'],
+  hiit: ['quads', 'chest', 'abs'],
+  run: ['quads', 'hamstrings', 'calves'],
+  walk: ['calves', 'quads'],
+  cycling: ['quads', 'calves'],
+  sport: ['quads', 'hamstrings', 'abs'],
+  mobility: ['abs', 'lowerback']
+};
+function mapExercise(raw) {
+  const n = String(raw || '').toLowerCase();
+  const out = new Set();
+  const add = (...m) => m.forEach(x => out.add(x));
+  if (!n.trim()) return [];
+  if (/leg curl|hamstring curl/.test(n)) add('hamstrings');
+  else if (/curl/.test(n)) add('biceps', 'forearms');
+  if (/bench|chest press|pec deck|pec fly|push.?up|push up|\bdip\b|dips/.test(n)) add('chest', 'triceps', 'shoulders');
+  if (/incline/.test(n)) add('chest', 'shoulders');
+  if (/fly|crossover|cable cross/.test(n)) add('chest');
+  if (/overhead press|shoulder press|military|\bohp\b|arnold press/.test(n)) add('shoulders', 'triceps');
+  if (/lateral raise|side raise|front raise|rear delt|reverse fly|face pull/.test(n)) add('shoulders');
+  if (/pull.?up|chin.?up|pulldown|pull.?down/.test(n)) add('lats', 'biceps');
+  if (/\brow\b|rowing/.test(n)) add('lats', 'traps', 'biceps');
+  if (/deadlift|\brdl\b|romanian/.test(n)) add('hamstrings', 'glutes', 'lowerback', 'traps');
+  if (/squat|leg press|lunge|step.?up|leg extension/.test(n)) add('quads', 'glutes');
+  if (/hip thrust|glute bridge|kickback/.test(n)) add('glutes');
+  if (/calf/.test(n)) add('calves');
+  if (/pushdown|skull|tricep|close.?grip/.test(n)) add('triceps');
+  if (/plank|crunch|sit.?up|leg raise|ab wheel|hollow|twist/.test(n)) add('abs', 'obliques');
+  if (/shrug|upright row/.test(n)) add('traps');
+  if (/back extension|hyperextension|good morning/.test(n)) add('lowerback');
+  if (/wrist|farmer|grip|carry/.test(n)) add('forearms');
+  if (/run|jog|sprint|treadmill/.test(n)) add('quads', 'hamstrings', 'calves');
+  if (/bike|cycl|spin/.test(n)) add('quads', 'calves');
+  if (/burpee|hiit|circuit|crossfit|jump/.test(n)) add('quads', 'chest', 'abs');
+  if (/swim/.test(n)) add('lats', 'shoulders', 'chest');
+  if (/press/.test(n)) add('chest', 'triceps', 'shoulders');
+  return [...out];
+}
+function workoutMuscles(w) {
+  if (Array.isArray(w.muscles) && w.muscles.length) return w.muscles;
+  const set = new Set();
+  (w.exercises || []).forEach(e => { if (e.name) mapExercise(e.name).forEach(m => set.add(m)); });
+  if (!set.size) (TYPE_MUSCLES[w.type] || []).forEach(m => set.add(m));
+  return [...set];
+}
+function daysSince(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  const then = new Date(y, m - 1, d);
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  return Math.round((now - then) / 86400000);
+}
+function muscleWeek() {
+  const days = lastDays(7), st = {};
+  S.workouts.forEach(w => {
+    if (!days.includes(w.date)) return;
+    const ms = workoutMuscles(w);
+    if (!ms.length) return;
+    const per = {};
+    (w.exercises || []).forEach(e => {
+      const s = num(e.sets) || 1;
+      mapExercise(e.name).forEach(m => { per[m] = (per[m] || 0) + s; });
+    });
+    ms.forEach(m => {
+      st[m] = st[m] || { last: null, sets: 0, sessions: 0 };
+      st[m].sets += per[m] || 0;
+      st[m].sessions += 1;
+      if (!st[m].last || w.date > st[m].last) st[m].last = w.date;
+    });
+  });
+  return st;
+}
 
 const MET = { strength: 5, cardio: 8.5, hiit: 10, run: 9.8, walk: 3.8, cycling: 7.5, sport: 7, mobility: 3 };
 const WKIND = { strength: 'Strength', cardio: 'Cardio', hiit: 'HIIT', run: 'Run', walk: 'Walk', cycling: 'Cycling', sport: 'Sport', mobility: 'Mobility' };
@@ -875,6 +972,143 @@ function renderGoals() {
 }
 
 /* ============================================================
+   Body map
+   ============================================================ */
+let bodySide = 'front', selMuscle = null;
+const BODY_BASE = `
+  <ellipse cx="120" cy="52" rx="26" ry="30"/>
+  <rect x="108" y="78" width="24" height="20" rx="9"/>
+  <rect x="84" y="92" width="72" height="152" rx="26"/>
+  <rect x="88" y="228" width="64" height="36" rx="18"/>
+  <rect x="58" y="100" width="22" height="66" rx="11"/>
+  <rect x="160" y="100" width="22" height="66" rx="11"/>
+  <rect x="54" y="164" width="20" height="66" rx="10"/>
+  <rect x="166" y="164" width="20" height="66" rx="10"/>
+  <ellipse cx="64" cy="242" rx="10" ry="12"/>
+  <ellipse cx="176" cy="242" rx="10" ry="12"/>
+  <rect x="90" y="258" width="26" height="96" rx="13"/>
+  <rect x="124" y="258" width="26" height="96" rx="13"/>
+  <rect x="94" y="356" width="18" height="88" rx="9"/>
+  <rect x="128" y="356" width="18" height="88" rx="9"/>
+  <rect x="88" y="444" width="28" height="14" rx="7"/>
+  <rect x="124" y="444" width="28" height="14" rx="7"/>`;
+const FRONT_M = [
+  ['shoulders', 'e', 76, 110, 14, 13], ['shoulders', 'e', 164, 110, 14, 13],
+  ['chest', 'r', 94, 104, 24, 26, 9], ['chest', 'r', 122, 104, 24, 26, 9],
+  ['abs', 'r', 106, 138, 28, 16, 6], ['abs', 'r', 106, 158, 28, 16, 6], ['abs', 'r', 106, 178, 28, 16, 6],
+  ['obliques', 'r', 92, 146, 11, 44, 5], ['obliques', 'r', 137, 146, 11, 44, 5],
+  ['biceps', 'r', 60, 112, 18, 44, 9], ['biceps', 'r', 162, 112, 18, 44, 9],
+  ['forearms', 'r', 56, 168, 16, 54, 8], ['forearms', 'r', 168, 168, 16, 54, 8],
+  ['quads', 'r', 92, 264, 22, 80, 11], ['quads', 'r', 126, 264, 22, 80, 11]
+];
+const BACK_M = [
+  ['traps', 'p', 'M120,82 L147,106 L120,118 L93,106 Z'],
+  ['shoulders', 'e', 76, 110, 14, 13], ['shoulders', 'e', 164, 110, 14, 13],
+  ['lats', 'p', 'M96,112 L111,114 L111,176 L97,192 Z'], ['lats', 'p', 'M144,112 L129,114 L129,176 L143,192 Z'],
+  ['lowerback', 'r', 108, 180, 24, 30, 8],
+  ['triceps', 'r', 60, 112, 18, 44, 9], ['triceps', 'r', 162, 112, 18, 44, 9],
+  ['forearms', 'r', 56, 168, 16, 54, 8], ['forearms', 'r', 168, 168, 16, 54, 8],
+  ['glutes', 'e', 106, 246, 17, 15], ['glutes', 'e', 134, 246, 17, 15],
+  ['hamstrings', 'r', 92, 266, 22, 74, 11], ['hamstrings', 'r', 126, 266, 22, 74, 11],
+  ['calves', 'e', 103, 384, 11, 26], ['calves', 'e', 137, 384, 11, 26]
+];
+function bodySVG(side) {
+  const shapes = (side === 'back' ? BACK_M : FRONT_M).map(sh => {
+    const [m, t, a, b, c, d, e] = sh;
+    if (t === 'r') return `<rect class="mus" data-m="${m}" data-act="muscle-tap" x="${a}" y="${b}" width="${c}" height="${d}" rx="${e || 8}"/>`;
+    if (t === 'e') return `<ellipse class="mus" data-m="${m}" data-act="muscle-tap" cx="${a}" cy="${b}" rx="${c}" ry="${d}"/>`;
+    return `<path class="mus" data-m="${m}" data-act="muscle-tap" d="${a}" stroke-linejoin="round"/>`;
+  }).join('');
+  return `<svg id="bodySvg" viewBox="0 0 240 470" width="100%" style="display:block;position:relative" role="img" aria-label="Muscle map, ${side} view">
+    <defs><linearGradient id="gHot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f43f5e"/><stop offset="1" stop-color="#fb7185"/></linearGradient></defs>
+    <g class="base">${BODY_BASE}</g>
+    <g>${shapes}</g>
+  </svg>`;
+}
+function muscleInfo(m) {
+  const st = muscleWeek()[m];
+  const label = MUSCLES[m];
+  if (!st) return `<b style="color:var(--txt)">${label}</b> · not trained in the last 7 days`;
+  const d = daysSince(st.last);
+  const when = d === 0 ? 'today' : d === 1 ? 'yesterday' : d + ' days ago';
+  const vol = st.sets ? `${st.sets} sets over ` : '';
+  return `<b style="color:var(--txt)">${label}</b> · last trained ${when} · ${vol}${st.sessions} session${st.sessions === 1 ? '' : 's'} this week`;
+}
+function paintBody() {
+  const st = muscleWeek();
+  $$('#bodySvg [data-m]').forEach(el => {
+    const m = el.dataset.m, s = st[m];
+    el.classList.toggle('sel', selMuscle === m);
+    el.classList.remove('hot');
+    if (!s) { el.style.fill = 'rgba(255,255,255,.055)'; el.style.filter = 'none'; return; }
+    const d = daysSince(s.last);
+    if (d <= 2) {
+      el.style.fill = 'url(#gHot)';
+      el.style.filter = `drop-shadow(0 0 ${9 + 7 * (2 - d)}px rgba(244,63,94,.85))`;
+      el.classList.add('hot');
+    } else {
+      el.style.fill = 'rgba(251,146,60,.72)';
+      el.style.filter = 'drop-shadow(0 0 6px rgba(251,146,60,.45))';
+    }
+  });
+}
+function bodyCard() {
+  const st = muscleWeek();
+  const hit = Object.keys(st).length;
+  const skipped = Object.keys(MUSCLES).filter(m => !st[m]);
+  return `<div class="card">
+    <div class="between">
+      <div>
+        <div class="eyebrow">Muscle map</div>
+        <div class="h2" style="margin-top:4px">${hit} of ${Object.keys(MUSCLES).length} hit this week</div>
+      </div>
+      <div class="seg">
+        <button class="${bodySide === 'front' ? 'on' : ''}" data-act="body-side" data-side="front">Front</button>
+        <button class="${bodySide === 'back' ? 'on' : ''}" data-act="body-side" data-side="back">Back</button>
+      </div>
+    </div>
+    <div class="bodystage">${bodySVG(bodySide)}</div>
+    <div class="legend">
+      <span><i style="background:#f43f5e"></i>last 2 days</span>
+      <span><i style="background:#fb923c"></i>earlier this week</span>
+      <span><i style="background:rgba(255,255,255,.14)"></i>not hit</span>
+    </div>
+    <div class="sub" id="musInfo" style="margin-top:10px;text-align:center;min-height:20px">${selMuscle ? muscleInfo(selMuscle) : 'Tap a muscle to see when you last trained it.'}</div>
+    ${skipped.length
+      ? `<div class="divider"></div><div class="tiny" style="font-weight:700;color:var(--dim);margin-bottom:7px">Skipping this week</div>
+         <div class="musline">${skipped.map(m => `<span class="pill">${MUSCLES[m]}</span>`).join('')}</div>`
+      : `<div class="divider"></div><div class="tiny" style="color:#d9f99d">Every muscle hit this week.</div>`}
+  </div>`;
+}
+function sheetMuscles(id) {
+  const w = S.workouts.find(x => x.id === id);
+  if (!w) return;
+  const cur = new Set(workoutMuscles(w));
+  openSheet('Muscles worked', `
+    <p class="sub" style="margin-bottom:12px">Detected from your exercises. Tap to correct it for this session.</p>
+    <div class="musline" id="musPick">${Object.entries(MUSCLES).map(([k, l]) =>
+      `<button class="chip ${cur.has(k) ? 'sel' : ''}" data-mus="${k}">${l}</button>`).join('')}</div>
+    <button class="btn block" id="musSave" style="margin-top:16px">Save muscles</button>
+    <button class="btn block ghost" id="musAuto" style="margin-top:8px">Back to auto-detect</button>`);
+  const pick = $('#musPick');
+  pick.addEventListener('click', e => {
+    const b = e.target.closest('[data-mus]');
+    if (!b) return;
+    b.classList.toggle('sel'); vibrate(6);
+  });
+  $('#musSave').addEventListener('click', () => {
+    const picked = $$('[data-mus].sel', pick).map(b => b.dataset.mus);
+    if (!picked.length) { toast('Pick at least one muscle'); return; }
+    w.muscles = picked;
+    save(); closeSheet(); render(); toast('Muscles updated'); confetti(16);
+  });
+  $('#musAuto').addEventListener('click', () => {
+    delete w.muscles; save(); closeSheet(); render(); toast('Back to auto-detect');
+  });
+}
+
+/* ============================================================
    Render: Train
    ============================================================ */
 function renderTrain() {
@@ -918,6 +1152,8 @@ function renderTrain() {
     </div>
   </div>
 
+  ${bodyCard()}
+
   <div class="grid2">
     <div class="card" style="margin:0;padding:14px">
       <div class="tiny" style="font-weight:700;color:var(--dim)">All-time volume</div>
@@ -938,6 +1174,8 @@ function renderTrain() {
           <div class="between"><div class="h2" style="font-size:14.5px">${WKIND[w.type] || 'Workout'}</div><span class="pill">${num(w.minutes)} min</span></div>
           <div class="tiny" style="margin-top:4px">${dayLabel(w.date)}${w.note ? ' · ' + esc(w.note) : ''} · ${num(w.burn) || burnOf(w)} kcal</div>
           ${(w.exercises || []).length ? `<div class="tiny" style="margin-top:6px;color:var(--dim)">${w.exercises.map(e => `${esc(e.name)} ${num(e.sets)}×${num(e.reps)}${num(e.weight) ? ' @' + num(e.weight) + 'kg' : ''}`).join(' · ')}</div>` : ''}
+          <div class="musline">${workoutMuscles(w).map(m => `<span class="pill" style="font-size:10px;padding:3px 7px">${MUSCLES[m]}</span>`).join('')}
+            <button class="chip" data-act="muscle-edit" data-id="${w.id}" style="padding:3px 9px;font-size:10.5px">edit</button></div>
         </div>
         <button class="del" data-act="del-workout" data-id="${w.id}" aria-label="Delete">✕</button>
       </div>
@@ -948,6 +1186,7 @@ function renderTrain() {
       <p class="sub" style="margin:6px 0 14px">Log the first one and the week starts counting.</p>
       <button class="btn" data-act="new-workout">Log a workout</button>
     </div>`}`;
+  requestAnimationFrame(paintBody);
 }
 
 /* ============================================================
@@ -1250,6 +1489,10 @@ function sheetWorkout() {
       <div class="between" style="margin:2px 0 10px"><span class="tiny" style="font-weight:700;color:var(--dim)">Exercises (optional)</span>
         <button class="chip" type="button" id="addEx">+ Add</button></div>
       <div id="exList"></div>
+      <div class="card" style="padding:12px;margin:12px 0;background:rgba(244,63,94,.07);border-color:rgba(244,63,94,.22)">
+        <div class="tiny" style="font-weight:700;color:var(--dim);margin-bottom:2px">Will light up</div>
+        <div class="musline" id="musPrev"></div>
+      </div>
       <label class="f" style="margin-top:12px"><span>Note</span><input class="i" name="note" placeholder="How did it go?" maxlength="70"></label>
       <button class="btn block" type="submit">Save workout</button>
     </form>`);
@@ -1260,6 +1503,12 @@ function sheetWorkout() {
     const mins = num(form.elements['minutes'].value);
     const met = MET[chipVal(root, 'type', 'v')] || 5;
     $('#burnEst').value = Math.round(met * 3.5 * num(S.profile.weight) / 200 * mins);
+    const names = $$('.exrow [data-k=name]', form).map(i => i.value).filter(Boolean);
+    const ms = new Set();
+    names.forEach(n => mapExercise(n).forEach(m => ms.add(m)));
+    const list = ms.size ? [...ms] : (TYPE_MUSCLES[chipVal(root, 'type', 'v')] || []);
+    const prev = $('#musPrev');
+    if (prev) prev.innerHTML = list.length ? list.map(m => `<span class="pill" style="font-size:10.5px">${MUSCLES[m]}</span>`).join('') : '<span class="tiny">Pick a type or add an exercise</span>';
   };
   $('#addEx').addEventListener('click', () => {
     const d = document.createElement('div');
@@ -1475,6 +1724,16 @@ document.addEventListener('click', e => {
       render();
       break;
     }
+    case 'body-side': bodySide = el.dataset.side; renderTrain(); animateAll(); vibrate(6); break;
+    case 'muscle-tap': {
+      selMuscle = el.dataset.m;
+      paintBody();
+      const info = $('#musInfo');
+      if (info) info.innerHTML = muscleInfo(selMuscle);
+      vibrate(5);
+      break;
+    }
+    case 'muscle-edit': sheetMuscles(id); break;
     case 'task-del': S.tasks = S.tasks.filter(x => x.id !== id); save(); render(); toast('Task removed'); break;
     case 'suggest': {
       const g = SUGGEST[+el.dataset.k];
