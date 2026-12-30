@@ -615,6 +615,12 @@ input.i::placeholder{color:var(--dim2)}
 /* ---- final polish ---- */
 .chips{flex-wrap:wrap;overflow:visible}
 @media (min-width:760px){
+  @keyframes noteIn{from{opacity:0;transform:translateY(-16px)}60%{opacity:1}to{opacity:1;transform:translateY(0)}}
+  .note-in{animation:noteIn .26s cubic-bezier(.2,.9,.3,1) both}
+  .stack{display:block}
+  .vaultdoor-wrap{display:flex;justify-content:center;margin:8px 0 6px}
+  .vaultdoor-svg{width:min(100%,250px);height:auto;display:block}
+  @media (max-width:400px){.vaultdoor-svg{width:min(100%,228px)}}
   #s-vault.on{display:grid;width:100%;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}
   #s-vault.on > *{width:auto;max-width:none;margin-bottom:0}
   #s-vault.on > *:first-child{grid-column:1;grid-row:1;position:sticky;top:80px}
@@ -1172,11 +1178,131 @@ function stepConf() {
    ============================================================ */
 function moneyFmt(n) {
   const v = Math.round(num(n) * 100) / 100;
-  return 'EGP ' + v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const abs = Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  return (v < 0 ? '-$' : '$') + abs;
 }
 function moneyBalance(g) { return (g.txns || []).reduce((a, t) => a + num(t.amount), 0); }
 function moneyPct(g) { return g.target ? clamp(moneyBalance(g) / num(g.target), 0, 1) : 0; }
 function moneyLeft(g) { return Math.max(0, num(g.target) - moneyBalance(g)); }
+let stackSeen = {};
+function stackPct(bal, target) { return target > 0 ? clamp(num(bal) / num(target), 0, 1) : 0; }
+function stackCount(bal, target) { return Math.max(4, Math.min(16, Math.round(4 + 12 * stackPct(bal, target)))); }
+function cashStack(bal, target, key) { return `<svg class="stack" viewBox="0 0 116 126" width="104" height="113" role="img" aria-label="Cash stack, ${Math.round(stackPct(bal, target) * 100)} percent of target">${cashStackInner(bal, target, key)}</svg>`; }
+function cashStackInner(bal, target, key) {
+  const p = stackPct(bal, target);
+  const n = stackCount(bal, target);
+  const W = 78, FH = 14, SK = 13, T = 5.8, DY = 6.4, DX = 0.6;
+  const baseY = 100, x0 = 12;
+  const prev = stackSeen[key];
+  const fresh = (prev && n > prev) ? Math.min(n - prev, 6) : 0;
+  // one banknote: top face parallelogram + front edge + right sliver
+  const facePath = (x, y) => `M${x + SK} ${y}L${x + SK + W} ${y}L${x + W} ${y + FH}L${x} ${y + FH}Z`;
+  const frontPath = (x, y) => `M${x} ${y + FH}L${x + W} ${y + FH}L${x + W} ${y + FH + T}L${x} ${y + FH + T}Z`;
+  const rightPath = (x, y) => `M${x + SK + W} ${y}L${x + W} ${y + FH}L${x + W} ${y + FH + T}L${x + SK + W} ${y + T}Z`;
+  const notes = [];
+  for (let i = 0; i < n; i++) {
+    const y = baseY - i * DY, x = x0 + i * DX;
+    const isTop = i === n - 1;
+    const drop = fresh && i >= n - fresh;
+    const cls = drop ? ` class="note-in" style="animation-delay:${(n - 1 - i) * 50}ms"` : '';
+    notes.push(`<g${cls}>
+      <path d="${rightPath(x, y)}" fill="#0a0b08" stroke="rgba(255,255,255,.05)" stroke-width=".8"/>
+      <path d="${frontPath(x, y)}" fill="url(#csEdge-${key})" stroke="rgba(255,255,255,.10)" stroke-width=".8"/>
+      <path d="M${x} ${y + FH}L${x + W} ${y + FH}" stroke="${isTop ? 'rgba(214,255,110,.32)' : 'rgba(255,255,255,.10)'}" stroke-width=".8"/>
+      <path d="${facePath(x, y)}" fill="${isTop ? `url(#csTop-${key})` : '#0c0e09'}" stroke="${isTop ? 'rgba(214,255,110,.42)' : `rgba(255,255,255,${(0.05 + 0.05 * (i / Math.max(1, n - 1))).toFixed(3)})`}" stroke-width="1"/>
+    </g>`);
+  }
+  const tx = x0 + (n - 1) * DX, ty = baseY - (n - 1) * DY;
+  const cx = tx + SK / 2 + W / 2, cy = ty + FH / 2;
+  const denom = moneyFmt(bal);
+  return `
+    <defs>
+      <linearGradient id="csTop-${key}" x1="0" y1="0" x2=".9" y2="1">
+        <stop offset="0" stop-color="#1b2113"/><stop offset=".5" stop-color="#14190e"/><stop offset="1" stop-color="#0f130b"/>
+      </linearGradient>
+      <linearGradient id="csEdge-${key}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#161a10"/><stop offset="1" stop-color="#080a06"/>
+      </linearGradient>
+      <radialGradient id="csSh-${key}" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="rgba(0,0,0,.7)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="${x0 + W / 2 + 6}" cy="${baseY + FH + T + 3}" rx="48" ry="6.5" fill="url(#csSh-${key})"/>
+    ${notes.join('')}
+    <g fill="none" stroke="rgba(214,255,110,.18)" stroke-width=".8">
+      <path d="M${tx + SK + 4} ${ty + 3.4}L${tx + SK + W - 4} ${ty + 3.4}L${tx + W - 4} ${ty + FH - 2.2}L${tx + 4} ${ty + FH - 2.2}Z"/>
+    </g>
+    <g opacity=".7">
+      <ellipse cx="${tx + 22}" cy="${ty + 7.4}" rx="7.5" ry="3.4" fill="none" stroke="rgba(214,255,110,.26)" stroke-width=".8"/>
+      <ellipse cx="${tx + 22}" cy="${ty + 7.4}" rx="4" ry="1.7" fill="none" stroke="rgba(214,255,110,.18)" stroke-width=".8"/>
+    </g>
+    <text x="${cx + 9}" y="${ty + 9.2}" text-anchor="middle" font-size="9.6" font-weight="600" letter-spacing=".35" fill="#E9F6D2">${denom}</text>`;
+}
+
+/* the vault door: heavy rim, open leaf to the left, cash stacked inside */
+function vaultDoor(total, targets, key) {
+  const k = 'door-' + key;
+  const bolts = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    return `<circle cx="${(152 + Math.cos(a) * 81).toFixed(1)}" cy="${(100 + Math.sin(a) * 81).toFixed(1)}" r="3.1" fill="#080a06" stroke="rgba(255,255,255,.20)" stroke-width=".9"/>`;
+  }).join('');
+  return `<svg class="vaultdoor-svg" viewBox="0 0 244 196" width="244" height="196" role="img" aria-label="Open vault door with the cash inside">
+    <defs>
+      <linearGradient id="${k}-rim" x1=".15" y1="0" x2=".85" y2="1">
+        <stop offset="0" stop-color="#242a1c"/><stop offset=".35" stop-color="#141810"/><stop offset=".7" stop-color="#0b0e08"/><stop offset="1" stop-color="#1a1f14"/>
+      </linearGradient>
+      <radialGradient id="${k}-in" cx=".5" cy=".18" r=".95">
+        <stop offset="0" stop-color="#0b0e08"/><stop offset=".55" stop-color="#070905"/><stop offset="1" stop-color="#000"/>
+      </radialGradient>
+      <linearGradient id="${k}-leaf" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#1b2015"/><stop offset=".45" stop-color="#12160e"/><stop offset="1" stop-color="#0a0c08"/>
+      </linearGradient>
+      <radialGradient id="${k}-sill" cx=".5" cy="1" r=".85">
+        <stop offset="0" stop-color="rgba(214,255,110,.18)"/><stop offset="1" stop-color="rgba(214,255,110,0)"/>
+      </radialGradient>
+      <linearGradient id="${k}-depth" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="rgba(0,0,0,.85)"/><stop offset=".45" stop-color="rgba(0,0,0,0)"/>
+      </linearGradient>
+      <linearGradient id="${k}-edge" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="rgba(0,0,0,.85)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/>
+      </linearGradient>
+      <clipPath id="${k}-clip"><circle cx="152" cy="100" r="72"/></clipPath>
+    </defs>
+
+    <circle cx="152" cy="100" r="89" fill="url(#${k}-rim)" stroke="rgba(255,255,255,.16)" stroke-width="1"/>
+    <circle cx="152" cy="100" r="84" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="2"/>
+    <circle cx="152" cy="100" r="74" fill="#050704" stroke="rgba(255,255,255,.10)" stroke-width="1"/>
+    ${bolts}
+    <circle cx="152" cy="100" r="72" fill="url(#${k}-in)"/>
+    <g clip-path="url(#${k}-clip)">
+      <ellipse cx="152" cy="168" rx="70" ry="22" fill="url(#${k}-sill)"/>
+      <svg x="118" y="53" width="110" height="120" viewBox="0 0 116 126">${cashStackInner(total, targets, key)}</svg>
+      <rect x="80" y="28" width="144" height="44" fill="url(#${k}-depth)" opacity=".3"/>
+      <rect x="96" y="30" width="26" height="140" fill="url(#${k}-edge)" opacity=".55"/>
+    </g>
+    <path d="M100 166A72 15 0 0 0 204 166" fill="none" stroke="rgba(214,255,110,.22)" stroke-width="1.2"/>
+    <circle cx="152" cy="100" r="72" fill="none" stroke="rgba(214,255,110,.16)" stroke-width="1"/>
+
+    <g>
+      <circle cx="80" cy="34" r="4" fill="#0b0d08" stroke="rgba(255,255,255,.20)" stroke-width="1"/>
+      <circle cx="80" cy="166" r="4" fill="#0b0d08" stroke="rgba(255,255,255,.20)" stroke-width="1"/>
+      <ellipse cx="68" cy="100" rx="44" ry="78" fill="#070905" stroke="rgba(255,255,255,.09)" stroke-width="1"/>
+      <ellipse cx="76" cy="100" rx="44" ry="78" fill="url(#${k}-leaf)" stroke="rgba(255,255,255,.26)" stroke-width="1.2"/>
+      <ellipse cx="76" cy="100" rx="37" ry="69" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1"/>
+      <ellipse cx="76" cy="100" rx="30" ry="58" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="1"/>
+      ${Array.from({ length: 8 }, (_, i) => {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        return `<circle cx="${(76 + Math.cos(a) * 33.5).toFixed(1)}" cy="${(100 + Math.sin(a) * 63).toFixed(1)}" r="2.4" fill="#0a0c07" stroke="rgba(255,255,255,.16)" stroke-width=".8"/>`;
+      }).join('')}
+      <ellipse cx="58" cy="88" rx="10" ry="34" fill="rgba(255,255,255,.03)"/>
+      <circle cx="76" cy="100" r="21" fill="#0a0d08" stroke="rgba(214,255,110,.42)" stroke-width="1.3"/>
+      <circle cx="76" cy="100" r="21" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="1"/>
+      ${[0, 45, 90, 135].map(d => `<line x1="${(76 - Math.cos(d * Math.PI / 180) * 18).toFixed(1)}" y1="${(100 - Math.sin(d * Math.PI / 180) * 18).toFixed(1)}" x2="${(76 + Math.cos(d * Math.PI / 180) * 18).toFixed(1)}" y2="${(100 + Math.sin(d * Math.PI / 180) * 18).toFixed(1)}" stroke="rgba(214,255,110,.30)" stroke-width="1.1"/>`).join('')}
+      <circle cx="76" cy="100" r="5.4" fill="#0c0f09" stroke="rgba(214,255,110,.55)" stroke-width="1.1"/>
+      <circle cx="76" cy="100" r="1.6" fill="rgba(214,255,110,.5)"/>
+    </g>
+  </svg>`;
+}
 function renderVault() {
   const pots = S.money || [];
   const total = pots.reduce((a, g) => a + moneyBalance(g), 0);
@@ -1185,38 +1311,34 @@ function renderVault() {
   const el = $('#s-vault');
   if (!el) return;
   el.innerHTML = `
-  <div class="card glow">
+  <div class="card glow vaulthero">
     <div class="between" style="align-items:flex-start">
-      <div class="grow">
-        <div class="eyebrow">Money Vault</div>
-        <div class="big" style="font-size:31px;margin-top:10px">${moneyFmt(total)}</div>
-        <div class="tiny" style="margin-top:6px">${pots.length
-          ? pots.length + ' ' + (pots.length === 1 ? 'account' : 'accounts') + ' · ' + moneyFmt(left) + ' left to reach the targets'
-          : 'No accounts yet'}</div>
-      </div>
+      <div class="eyebrow">Money Vault</div>
       <button class="btn sm" data-act="money-new">+ New</button>
     </div>
-    <div class="tiny" style="margin-top:12px">A tracker for money you are setting aside. No real money moves.</div>
+    <div class="vaultdoor-wrap">${vaultDoor(total, targets, 'total')}</div>
+    <div class="center">
+      <div class="big" style="font-size:33px;letter-spacing:-.5px">${moneyFmt(total)}</div>
+      <div class="tiny" style="margin-top:6px">${pots.length
+        ? pots.length + ' ' + (pots.length === 1 ? 'account' : 'accounts') + ' · ' + moneyFmt(left) + ' left to reach the targets'
+        : 'No accounts yet'}</div>
+    </div>
+    <div class="tiny center" style="margin-top:12px;opacity:.8">A tracker for money you are setting aside. No real money moves.</div>
   </div>
 
   ${pots.length ? pots.map(g => {
     const bal = moneyBalance(g), p = moneyPct(g), done = p >= 1, rem = moneyLeft(g);
     const txns = (g.txns || []).slice(-3).reverse();
     return `<div class="card" style="margin-bottom:10px">
-      <div class="between" style="align-items:flex-start">
-        <div class="grow">
+      <div class="row" style="align-items:flex-start;gap:10px">
+        <div class="grow" style="min-width:0">
           <div class="h2" style="font-size:15.5px">${esc(g.title)}</div>
-          <div class="tiny" style="margin-top:5px">${g.deadline ? 'aiming for ' + fmtGoalDate(g.deadline) : 'no date set'}${done ? ' · target reached' : ''}</div>
+          <div class="tiny" style="margin-top:4px">${g.deadline ? 'aiming for ' + fmtGoalDate(g.deadline) : 'no date set'}${done ? ' · target reached' : ''}</div>
+          <div class="big" style="font-size:25px;margin-top:12px">${moneyFmt(bal)}</div>
+          <div class="tiny" style="margin-top:4px">${rem > 0 ? 'of ' + moneyFmt(g.target) + ' · ' + moneyFmt(rem) + ' to go' : 'of ' + moneyFmt(g.target) + ' · target reached'}</div>
+          <div class="tiny" style="margin-top:2px;color:rgba(200,247,81,.75)">${Math.round(p * 100)}% of the way</div>
         </div>
-        <div style="text-align:right">
-          <div class="big" style="font-size:22px">${moneyFmt(bal)}</div>
-          <div class="tiny">of ${moneyFmt(g.target)}</div>
-        </div>
-      </div>
-      ${bar(p, done ? 'cool' : '')}
-      <div class="between" style="margin-top:8px">
-        <div class="tiny">${rem > 0 ? moneyFmt(rem) + ' to go' : 'target reached'}</div>
-        <div class="tiny">${Math.round(p * 100)}%</div>
+        <div style="flex:0 0 auto;margin-top:-2px">${cashStack(bal, g.target, g.id)}</div>
       </div>
       <div class="row" style="gap:8px;margin-top:12px">
         <button class="btn sm grow" data-act="money-deposit" data-id="${g.id}">+ Add money</button>
@@ -1236,13 +1358,15 @@ function renderVault() {
       <p class="sub" style="margin:6px 0 14px">Open an account for something you are saving toward.</p>
       <button class="btn" data-act="money-new">Open an account</button>
     </div>`}`;
+  pots.forEach(g => { stackSeen[g.id] = stackCount(moneyBalance(g), g.target); });
+  stackSeen['total'] = stackCount(total, targets);
 }
 
 function sheetMoneyNew() {
   openSheet('New vault account', `
     <p class="sub" style="margin-bottom:12px">What are you setting money aside for?</p>
     <label class="f"><span>Name</span><input class="i" id="mTitle" placeholder="Write it in your own words" autocomplete="off" maxlength="48"></label>
-    <label class="f"><span>Target amount (EGP)</span><input class="i" id="mTarget" inputmode="decimal" placeholder="optional"></label>
+    <label class="f"><span>Target amount (USD)</span><input class="i" id="mTarget" inputmode="decimal" placeholder="optional"></label>
     <label class="f"><span>Aiming for (optional)</span><input class="i" id="mDate" type="date"></label>
     <label class="f"><span>Already saved (optional)</span><input class="i" id="mStart" inputmode="decimal" placeholder="0"></label>
     <button class="btn block" id="mSave">Open account</button>`);
@@ -1260,7 +1384,7 @@ function sheetMoneyMove(id, dir) {
   const bal = moneyBalance(g);
   openSheet(dir > 0 ? 'Add money' : 'Take money out', `
     <p class="sub" style="margin-bottom:12px">${esc(g.title)} · balance ${moneyFmt(bal)}</p>
-    <div style="margin-bottom:12px"><div class="tiny" style="font-weight:700;margin-bottom:6px">Amount (EGP)</div>
+    <div style="margin-bottom:12px"><div class="tiny" style="font-weight:700;margin-bottom:6px">Amount (USD)</div>
       <input class="i" id="mAmt" inputmode="decimal" placeholder="500"></div>
     <div class="chips" id="mQuick">${[100, 250, 500, 1000].map(v => `<button class="chip" data-q="${v}">+${v}</button>`).join('')}</div>
     <div style="margin:14px 0 12px"><div class="tiny" style="font-weight:700;margin-bottom:6px">Note (optional)</div>
@@ -2791,7 +2915,7 @@ function resetAll() {
 const SUGGEST = [
   { title: 'Train 150 sessions this year', cat: 'fitness', target: 150, unit: 'sessions', horizon: 'year' },
   { title: 'Read 12 books this year', cat: 'skill', target: 12, unit: 'books', horizon: 'year' },
-  { title: 'Save 50,000 EGP this year', cat: 'money', target: 50000, unit: 'EGP', horizon: 'year' },
+  { title: 'Save 50,000 this year', cat: 'money', target: 50000, unit: 'USD', horizon: 'year' },
   { title: 'Own a place of my own', cat: 'money', target: 1, unit: 'home', horizon: 'life' }
 ];
 
@@ -2896,7 +3020,7 @@ function obInit() {
       const hasNums = $('[data-obnums]', row).style.display !== 'none';
       const target = isMoney ? num($('[data-ob=amount]', row).value) : hasNums ? num($('[data-ob=target]', row).value) : 0;
       const current = isMoney ? num($('[data-ob=saved]', row).value) : 0;
-      const unit = isMoney ? 'EGP' : hasNums ? ($('[data-ob=unit]', row).value || '').trim() : '';
+      const unit = isMoney ? 'USD' : hasNums ? ($('[data-ob=unit]', row).value || '').trim() : '';
       const deadline = $('[data-ob=deadline]', row).value || '';
       if (isMoney) {
         S.money.push({ id: uid(), title, target, deadline, txns: current > 0 ? [{ id: uid(), ts: Date.now(), amount: current, note: 'Opening balance' }] : [], created: Date.now() });
@@ -2970,7 +3094,7 @@ function obAddGoalRow() {
       <label class="f"><span>Unit</span><input class="i" data-ob="unit" maxlength="12" placeholder="kg, pages"></label>
     </div>
     <div data-obmoney class="two" style="display:none">
-      <label class="f"><span>Amount (EGP)</span><input class="i" data-ob="amount" type="number" step="any" inputmode="decimal" placeholder="optional"></label>
+      <label class="f"><span>Amount (USD)</span><input class="i" data-ob="amount" type="number" step="any" inputmode="decimal" placeholder="optional"></label>
       <label class="f"><span>Saved so far</span><input class="i" data-ob="saved" type="number" step="any" inputmode="decimal" placeholder="0"></label>
     </div>
     <button type="button" class="btn sm ghost" data-obaddnum style="display:none;width:100%;margin-bottom:8px;font-size:12px">+ Add a number</button>
