@@ -643,14 +643,45 @@ input.i::placeholder{color:var(--dim2)}
   .mcell.centre .mtxt{font-weight:700}
   .mcell.linked .mlink{font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:rgba(200,247,81,.85);margin-top:5px}
   .mcell.centre.linked{display:flex;flex-direction:column;cursor:pointer}
-  .vaultdoor-wrap{display:flex;justify-content:center;margin:8px 0 6px}
-  .vaultdoor-svg{width:min(100%,250px);height:auto;display:block}
-  @media (max-width:400px){.vaultdoor-svg{width:min(100%,228px)}}
+  /* ---- vault panel: full-width framed case with a glass shield in front ---- */
+  .vaultpanel{position:relative;isolation:isolate;margin:0 -12px 14px;border-radius:24px;overflow:hidden;
+    padding:15px 16px 12px;min-height:min(60vh,500px);display:flex;flex-direction:column;gap:4px;
+    background:
+      radial-gradient(120% 70% at 50% -10%, rgba(255,255,255,.05) 0%, rgba(255,255,255,0) 55%),
+      radial-gradient(85% 50% at 50% 112%, rgba(200,247,81,.05) 0%, rgba(200,247,81,0) 65%),
+      linear-gradient(180deg,#0d0f0a 0%,#090b07 52%,#050604 100%);
+    border:1px solid rgba(255,255,255,.13);
+    box-shadow:0 30px 70px -40px #000}
+  .vaultpanel::before{content:'';position:absolute;inset:6px;border-radius:19px;border:1px solid rgba(255,255,255,.05);pointer-events:none;z-index:4}
+  .vaultpanel::after{content:'';position:absolute;inset:0;border-radius:24px;pointer-events:none;z-index:3;
+    background:
+      linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.26) 20%, rgba(255,255,255,.11) 58%, rgba(255,255,255,0) 92%) top/100% 1px no-repeat,
+      linear-gradient(111deg, rgba(255,255,255,0) 17%, rgba(255,255,255,.055) 24%, rgba(255,255,255,0) 30%),
+      linear-gradient(167deg, rgba(255,255,255,.055) 0%, rgba(255,255,255,.016) 15%, rgba(255,255,255,0) 38%),
+      linear-gradient(0deg, rgba(255,255,255,.012) 0%, rgba(255,255,255,0) 16%);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.045), inset 0 -50px 60px -50px rgba(0,0,0,.8)}
+  .vaulttop{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:5}
+  .curseg{display:flex;gap:2px;padding:2px;border-radius:999px;background:rgba(255,255,255,.028);border:1px solid var(--hair2)}
+  .curseg button{font:inherit;font-size:10px;font-weight:700;letter-spacing:.09em;padding:5px 9px;border:0;border-radius:999px;background:transparent;color:var(--dim);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .curseg button.on{background:rgba(200,247,81,.13);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(200,247,81,.34)}
+  .vaultdoor-wrap{flex:1 1 auto;display:flex;align-items:center;justify-content:center;margin:4px 0 2px;min-height:0}
+  .vaultdoor-svg{width:min(100%,340px);height:auto;display:block;opacity:.95;filter:brightness(.94) contrast(1.03)}
+  .vaultsum{display:flex;flex-direction:column;align-items:center;gap:5px;position:relative;z-index:5}
+  .vtotal{font-size:34px;line-height:1.06;letter-spacing:-.8px;font-weight:600;font-variant-numeric:tabular-nums}
+  .vaultbar{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06);position:relative;z-index:5}
+  .vaultbar .vnote{flex:1 1 auto;font-size:9.5px;line-height:1.35;opacity:.5}
+
 @media (min-width:760px){
-  #s-vault.on{display:grid;width:100%;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}
+  #s-vault.on{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
   #s-vault.on > *{width:auto;max-width:none;margin-bottom:0}
-  #s-vault.on > *:first-child{grid-column:1;grid-row:1;position:sticky;top:80px}
-  #s-vault.on > *:not(:first-child){grid-column:2;grid-row:auto}
+  #s-vault.on > .card.center{grid-column:1 / -1}
+  #s-vault.on > .vaultpanel{grid-column:1 / -1;grid-row:1;position:static;margin:0 0 6px;min-height:0;padding:22px 26px;
+    display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);grid-template-areas:"top top" "door sum" "bar bar";gap:6px 34px;align-items:center}
+  #s-vault.on > .vaultpanel .vaulttop{grid-area:top}
+  #s-vault.on > .vaultpanel .vaultdoor-wrap{grid-area:door;margin:0}
+  #s-vault.on > .vaultpanel .vaultsum{grid-area:sum;align-items:flex-start;text-align:left}
+  #s-vault.on > .vaultpanel .vaultbar{grid-area:bar}
+  #s-vault.on > .vaultpanel .vaultdoor-svg{width:min(100%,360px)}
 }
 @media (min-width:900px){
   .screen.on > .hstack{grid-column:1 / -1;max-width:420px}
@@ -902,6 +933,7 @@ const DEF = {
   tasks: [],
   weight: [],
   money: [],
+  moneyCur: 'USD',
   coach: null,
   xp: 0
 };
@@ -915,6 +947,7 @@ function loadState() {
     const out = Object.assign(clone(DEF), s);
     out.profile = Object.assign(clone(DEF.profile), s.profile || {});
     ['meals','workouts','goals','weight','tasks','money'].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
+    if (out.moneyCur !== 'EGP') out.moneyCur = 'USD';
     out.goals.forEach(g => { if (!g.horizon) g.horizon = 'year'; });
     out.water = out.water && typeof out.water === 'object' ? out.water : {};
     out.sleep = out.sleep && typeof out.sleep === 'object' ? out.sleep : {};
@@ -1202,22 +1235,25 @@ function stepConf() {
 /* ============================================================
    Money goals - a savings pot per goal
    ============================================================ */
+function curCode() { return S && S.moneyCur === 'EGP' ? 'EGP' : 'USD'; }
+function curSym() { return curCode() === 'EGP' ? 'E\u00a3' : '$'; }
 function moneyFmt(n) {
   const v = Math.round(num(n) * 100) / 100;
   const abs = Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
-  return (v < 0 ? '-$' : '$') + abs;
+  return (v < 0 ? '-' : '') + curSym() + abs;
 }
+function quickAmounts() { return curCode() === 'EGP' ? [1000, 5000, 10000] : [100, 250, 500, 1000]; }
 function moneyBalance(g) { return (g.txns || []).reduce((a, t) => a + num(t.amount), 0); }
 function moneyPct(g) { return g.target ? clamp(moneyBalance(g) / num(g.target), 0, 1) : 0; }
 function moneyLeft(g) { return Math.max(0, num(g.target) - moneyBalance(g)); }
 let stackSeen = {};
 function stackPct(bal, target) { return target > 0 ? clamp(num(bal) / num(target), 0, 1) : 0; }
-function stackCount(bal, target) { return Math.max(4, Math.min(16, Math.round(4 + 12 * stackPct(bal, target)))); }
+function stackCount(bal, target) { return Math.max(4, Math.min(12, Math.round(4 + 8 * stackPct(bal, target)))); }
 function cashStack(bal, target, key) { return `<svg class="stack" viewBox="0 0 116 126" width="104" height="113" role="img" aria-label="Cash stack, ${Math.round(stackPct(bal, target) * 100)} percent of target">${cashStackInner(bal, target, key)}</svg>`; }
 function cashStackInner(bal, target, key) {
   const p = stackPct(bal, target);
-  const n = stackCount(bal, target);
-  const W = 78, FH = 14, SK = 13, T = 5.8, DY = 6.4, DX = 0.6;
+  const n = num(bal) > 0 ? stackCount(bal, target) : 0;
+  const W = 78, FH = 14, SK = 13, T = 5.8, DY = 8, DX = 0.5;
   const baseY = 100, x0 = 12;
   const prev = stackSeen[key];
   const fresh = (prev && n > prev) ? Math.min(n - prev, 6) : 0;
@@ -1233,28 +1269,15 @@ function cashStackInner(bal, target, key) {
     const cls = drop ? ` class="note-in" style="animation-delay:${(n - 1 - i) * 50}ms"` : '';
     notes.push(`<g${cls}>
       <path d="${rightPath(x, y)}" fill="#0a0b08" stroke="rgba(255,255,255,.05)" stroke-width=".8"/>
-      <path d="${frontPath(x, y)}" fill="url(#csEdge-${key})" stroke="rgba(255,255,255,.10)" stroke-width=".8"/>
+      <path d="${frontPath(x, y)}" fill="url(#csEdge-${key})" stroke="rgba(255,255,255,.10)" stroke-width=".8" opacity="${(0.82 + 0.18 * (i / Math.max(1, n - 1))).toFixed(2)}"/>
       <path d="M${x} ${y + FH}L${x + W} ${y + FH}" stroke="${isTop ? 'rgba(214,255,110,.32)' : 'rgba(255,255,255,.10)'}" stroke-width=".8"/>
       <path d="${facePath(x, y)}" fill="${isTop ? `url(#csTop-${key})` : '#0c0e09'}" stroke="${isTop ? 'rgba(214,255,110,.42)' : `rgba(255,255,255,${(0.05 + 0.05 * (i / Math.max(1, n - 1))).toFixed(3)})`}" stroke-width="1"/>
     </g>`);
   }
-  const tx = x0 + (n - 1) * DX, ty = baseY - (n - 1) * DY;
-  const cx = tx + SK / 2 + W / 2, cy = ty + FH / 2;
+  const tx = x0 + Math.max(0, n - 1) * DX, ty = baseY - Math.max(0, n - 1) * DY;
+  const cx = tx + SK / 2 + W / 2;
   const denom = moneyFmt(bal);
-  return `
-    <defs>
-      <linearGradient id="csTop-${key}" x1="0" y1="0" x2=".9" y2="1">
-        <stop offset="0" stop-color="#1b2113"/><stop offset=".5" stop-color="#14190e"/><stop offset="1" stop-color="#0f130b"/>
-      </linearGradient>
-      <linearGradient id="csEdge-${key}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#161a10"/><stop offset="1" stop-color="#080a06"/>
-      </linearGradient>
-      <radialGradient id="csSh-${key}" cx=".5" cy=".5" r=".5">
-        <stop offset="0" stop-color="rgba(0,0,0,.7)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/>
-      </radialGradient>
-    </defs>
-    <ellipse cx="${x0 + W / 2 + 6}" cy="${baseY + FH + T + 3}" rx="48" ry="6.5" fill="url(#csSh-${key})"/>
-    ${notes.join('')}
+  const topMark = n ? `
     <g fill="none" stroke="rgba(214,255,110,.18)" stroke-width=".8">
       <path d="M${tx + SK + 4} ${ty + 3.4}L${tx + SK + W - 4} ${ty + 3.4}L${tx + W - 4} ${ty + FH - 2.2}L${tx + 4} ${ty + FH - 2.2}Z"/>
     </g>
@@ -1262,7 +1285,22 @@ function cashStackInner(bal, target, key) {
       <ellipse cx="${tx + 22}" cy="${ty + 7.4}" rx="7.5" ry="3.4" fill="none" stroke="rgba(214,255,110,.26)" stroke-width=".8"/>
       <ellipse cx="${tx + 22}" cy="${ty + 7.4}" rx="4" ry="1.7" fill="none" stroke="rgba(214,255,110,.18)" stroke-width=".8"/>
     </g>
-    <text x="${cx + 9}" y="${ty + 9.2}" text-anchor="middle" font-size="9.6" font-weight="600" letter-spacing=".35" fill="#E9F6D2">${denom}</text>`;
+    <text x="${cx + 9}" y="${ty + 9.2}" text-anchor="middle" font-size="9.6" font-weight="600" letter-spacing=".35" fill="#E9F6D2">${denom}</text>` : '';
+  return `
+    <defs>
+      <linearGradient id="csTop-${key}" x1="0" y1="0" x2=".9" y2="1">
+        <stop offset="0" stop-color="#1b2113"/><stop offset=".5" stop-color="#14190e"/><stop offset="1" stop-color="#0f130b"/>
+      </linearGradient>
+      <linearGradient id="csEdge-${key}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#1c2114"/><stop offset="1" stop-color="#0b0e08"/>
+      </linearGradient>
+      <radialGradient id="csSh-${key}" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="rgba(0,0,0,.7)"/><stop offset="1" stop-color="rgba(0,0,0,0)"/>
+      </radialGradient>
+    </defs>
+    <ellipse cx="${x0 + W / 2 + 6}" cy="${baseY + FH + T + 3}" rx="48" ry="6.5" fill="url(#csSh-${key})"/>
+    ${notes.join('')}
+    ${topMark}`;
 }
 
 /* the vault door: heavy rim, open leaf to the left, cash stacked inside */
@@ -1302,7 +1340,7 @@ function vaultDoor(total, targets, key) {
     <circle cx="152" cy="100" r="72" fill="url(#${k}-in)"/>
     <g clip-path="url(#${k}-clip)">
       <ellipse cx="152" cy="168" rx="70" ry="22" fill="url(#${k}-sill)"/>
-      <svg x="118" y="53" width="110" height="120" viewBox="0 0 116 126">${cashStackInner(total, targets, key)}</svg>
+      <svg x="104" y="42" width="110" height="120" viewBox="0 0 116 126">${cashStackInner(total, targets, key)}</svg>
       <rect x="80" y="28" width="144" height="44" fill="url(#${k}-depth)" opacity=".3"/>
       <rect x="96" y="30" width="26" height="140" fill="url(#${k}-edge)" opacity=".55"/>
     </g>
@@ -1337,19 +1375,24 @@ function renderVault() {
   const el = $('#s-vault');
   if (!el) return;
   el.innerHTML = `
-  <div class="card glow vaulthero">
-    <div class="between" style="align-items:flex-start">
+  <div class="vaultpanel">
+    <div class="vaulttop">
       <div class="eyebrow">Money Vault</div>
-      <button class="btn sm" data-act="money-new">+ New</button>
+      <div class="curseg" role="group" aria-label="Currency">
+        ${['USD','EGP'].map(c => `<button data-act="cur" data-c="${c}" class="${curCode() === c ? 'on' : ''}" aria-pressed="${curCode() === c}">${c}</button>`).join('')}
+      </div>
     </div>
     <div class="vaultdoor-wrap">${vaultDoor(total, targets, 'total')}</div>
-    <div class="center">
-      <div class="big" style="font-size:33px;letter-spacing:-.5px">${moneyFmt(total)}</div>
-      <div class="tiny" style="margin-top:6px">${pots.length
+    <div class="vaultsum">
+      <div class="vtotal">${moneyFmt(total)}</div>
+      <div class="tiny">${pots.length
         ? pots.length + ' ' + (pots.length === 1 ? 'account' : 'accounts') + ' · ' + moneyFmt(left) + ' left to reach the targets'
         : 'No accounts yet'}</div>
     </div>
-    <div class="tiny center" style="margin-top:12px;opacity:.8">A tracker for money you are setting aside. No real money moves.</div>
+    <div class="vaultbar">
+      <div class="vnote">A tracker for money you set aside - no real money moves. The switch changes the symbol only; your amounts stay as you entered them.</div>
+      <button class="btn sm ghost" data-act="money-new">+ New</button>
+    </div>
   </div>
 
   ${pots.length ? pots.map(g => {
@@ -1392,7 +1435,7 @@ function sheetMoneyNew() {
   openSheet('New vault account', `
     <p class="sub" style="margin-bottom:12px">What are you setting money aside for?</p>
     <label class="f"><span>Name</span><input class="i" id="mTitle" placeholder="Write it in your own words" autocomplete="off" maxlength="48"></label>
-    <label class="f"><span>Target amount (USD)</span><input class="i" id="mTarget" inputmode="decimal" placeholder="optional"></label>
+    <label class="f"><span>Target amount (${curCode()})</span><input class="i" id="mTarget" inputmode="decimal" placeholder="optional"></label>
     <label class="f"><span>Aiming for (optional)</span><input class="i" id="mDate" type="date"></label>
     <label class="f"><span>Already saved (optional)</span><input class="i" id="mStart" inputmode="decimal" placeholder="0"></label>
     <button class="btn block" id="mSave">Open account</button>`);
@@ -1410,9 +1453,9 @@ function sheetMoneyMove(id, dir) {
   const bal = moneyBalance(g);
   openSheet(dir > 0 ? 'Add money' : 'Take money out', `
     <p class="sub" style="margin-bottom:12px">${esc(g.title)} · balance ${moneyFmt(bal)}</p>
-    <div style="margin-bottom:12px"><div class="tiny" style="font-weight:700;margin-bottom:6px">Amount (USD)</div>
-      <input class="i" id="mAmt" inputmode="decimal" placeholder="500"></div>
-    <div class="chips" id="mQuick">${[100, 250, 500, 1000].map(v => `<button class="chip" data-q="${v}">+${v}</button>`).join('')}</div>
+    <div style="margin-bottom:12px"><div class="tiny" style="font-weight:700;margin-bottom:6px">Amount (${curCode()})</div>
+      <input class="i" id="mAmt" inputmode="decimal" placeholder="${quickAmounts()[1]}"></div>
+    <div class="chips" id="mQuick">${quickAmounts().map(v => `<button class="chip" data-q="${v}">+${moneyFmt(v)}</button>`).join('')}</div>
     <div style="margin:14px 0 12px"><div class="tiny" style="font-weight:700;margin-bottom:6px">Note (optional)</div>
       <input class="i" id="mNote" placeholder="from salary" autocomplete="off"></div>
     <button class="btn block" id="mGo">${dir > 0 ? 'Add to balance' : 'Take out'}</button>
@@ -3034,6 +3077,7 @@ document.addEventListener('click', e => {
     case 'new-goal': sheetGoal(); break;
     case 'coach-settings': sheetCoach(); break;
     case 'coach-clear': S.coach.messages = []; save(); renderCoach(); break;
+    case 'cur': { const c = e.target.closest('[data-c]').dataset.c; if (c !== curCode()) { S.moneyCur = c; save(); vibrate(6); render(); toast('Showing amounts in ' + c); } break; }
     case 'money-new': sheetMoneyNew(); break;
     case 'money-deposit': sheetMoneyMove(e.target.closest('[data-id]').dataset.id, 1); break;
     case 'money-withdraw': sheetMoneyMove(e.target.closest('[data-id]').dataset.id, -1); break;
