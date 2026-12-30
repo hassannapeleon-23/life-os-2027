@@ -615,12 +615,38 @@ input.i::placeholder{color:var(--dim2)}
 /* ---- final polish ---- */
 .chips{flex-wrap:wrap;overflow:visible}
 @media (min-width:760px){
+}
   @keyframes noteIn{from{opacity:0;transform:translateY(-16px)}60%{opacity:1}to{opacity:1;transform:translateY(0)}}
   .note-in{animation:noteIn .26s cubic-bezier(.2,.9,.3,1) both}
   .stack{display:block}
+  .mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .mblock{position:relative;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    background:rgba(255,255,255,.015);border:1px solid var(--hair);border-radius:14px;padding:8px 6px;color:var(--txt);
+    font:inherit;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .mblock:not(.filled) .mtxt{font-size:20px;opacity:.22;font-weight:400}
+  .mblock.core:not(.filled) .mtxt{font-size:13px;opacity:.62;font-weight:600}
+  .mblock .mtxt{font-size:11.5px;line-height:1.25;font-weight:600;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;opacity:.55}
+  .mblock.filled{border-color:rgba(200,247,81,.32);background:rgba(200,247,81,.045)}
+  .mblock.filled .mtxt{opacity:1}
+  .mblock.core{border-color:rgba(200,247,81,.55);background:rgba(200,247,81,.07)}
+  .mblock .mhint{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.45}
+  .mdots{display:grid;grid-template-columns:repeat(3,3px);gap:3px}
+  .mdots i{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.14)}
+  .mdots i.gap{background:transparent}
+  .mtag{position:absolute;top:6px;right:7px;font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:rgba(200,247,81,.7)}
+  .mdots i.on{background:var(--accent)}
+  .mcell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;
+    background:rgba(255,255,255,.015);border:1px solid var(--hair);border-radius:12px;color:var(--txt);font:inherit;cursor:pointer}
+  .mcell .mtxt{font-size:10.5px;line-height:1.25;font-weight:500;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;opacity:.85}
+  .mcell.filled{border-color:rgba(200,247,81,.28);background:rgba(200,247,81,.04)}
+  .mcell.centre{border-color:rgba(200,247,81,.55);background:rgba(200,247,81,.08);cursor:default}
+  .mcell.centre .mtxt{font-weight:700}
+  .mcell.linked .mlink{font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:rgba(200,247,81,.85);margin-top:5px}
+  .mcell.centre.linked{display:flex;flex-direction:column;cursor:pointer}
   .vaultdoor-wrap{display:flex;justify-content:center;margin:8px 0 6px}
   .vaultdoor-svg{width:min(100%,250px);height:auto;display:block}
   @media (max-width:400px){.vaultdoor-svg{width:min(100%,228px)}}
+@media (min-width:760px){
   #s-vault.on{display:grid;width:100%;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}
   #s-vault.on > *{width:auto;max-width:none;margin-bottom:0}
   #s-vault.on > *:first-child{grid-column:1;grid-row:1;position:sticky;top:80px}
@@ -1942,6 +1968,83 @@ function renderToday() {
    Render: Goals
    ============================================================ */
 let goalFilter = 'all';
+
+/* ============================================================
+   Goals Chamber - 9x9 mandala chart
+   ============================================================ */
+let mZoom = null;                     // theme index in focus, or null for the root
+function mandala() {
+  if (!S.mandala || !Array.isArray(S.mandala.themes)) {
+    S.mandala = { core: '', themes: Array(8).fill(null), cells: Array.from({ length: 8 }, () => Array(8).fill(null)) };
+    const seed = [];
+    (S.goals || []).forEach(g => seed.push({ t: g.title, goal: g.id }));
+    (S.money || []).forEach(m => seed.push({ t: m.title, money: m.id }));
+    seed.slice(0, 8).forEach((x, i) => { S.mandala.themes[i] = x; });
+  }
+  return S.mandala;
+}
+function mFilledCell(c) { return !!(c && (c.t || '').trim()); }
+function mandalaHTML() {
+  const M = mandala();
+  if (mZoom === null) {
+    const block = (cell, i, isCore) => {
+      const sub = isCore ? null : M.cells[i];
+      const dots = sub ? [0, 1, 2, 3, null, 4, 5, 6, 7].map(k => k === null ? '<i class="gap"></i>' : `<i class="${mFilledCell(sub[k]) ? 'on' : ''}"></i>`).join('') : '';
+      const has = isCore ? !!M.core : !!(cell && cell.t);
+      const label = isCore ? (M.core || 'Your 2027 theme') : (has ? cell.t : '+');
+      return `<button class="mblock ${isCore ? 'core' : ''} ${has ? 'filled' : ''}" data-act="m-open" data-i="${i}">
+        <span class="mtxt">${esc(label)}</span>
+        ${isCore ? (has ? '' : '<span class="mhint">Tap to set</span>') : `<span class="mdots">${dots}</span>`}
+        ${(!isCore && cell && cell.money) ? '<span class="mtag">Vault</span>' : ''}
+      </button>`;
+    };
+    const ring = [0, 1, 2, 3, null, 4, 5, 6, 7].map((i, pos) => {
+      if (i === null) return block(null, -1, true);
+      return block(M.themes[i], i, false);
+    }).join('');
+    const filled = M.themes.filter(t => t && t.t).length;
+    return `<div class="card">
+      <div class="between" style="margin-bottom:12px">
+        <div><div class="eyebrow">Mandala</div><div class="tiny" style="margin-top:5px">${filled} of 8 themes named</div></div>
+      </div>
+      <div class="mgrid">${ring}</div>
+      <p class="tiny" style="margin-top:10px">Tap a theme to open its eight cells.</p>
+    </div>`;
+  }
+  const i = mZoom, theme = M.themes[i] || { t: '' };
+  const subs = M.cells[i] || Array(8).fill(null);
+  const centre = theme.money
+    ? `<button class="mcell centre linked" data-act="m-vault"><span class="mtxt">${esc(theme.t || 'Name this theme')}</span><span class="mlink">Open in Vault</span></button>`
+    : `<div class="mcell centre"><span class="mtxt">${esc(theme.t || 'Name this theme')}</span></div>`;
+  const cells = subs.map((c, k) => `<button class="mcell ${mFilledCell(c) ? 'filled' : ''}" data-act="m-cell" data-i="${i}" data-k="${k}">
+      <span class="mtxt">${esc((c && c.t) || '')}</span></button>`).join('');
+  const grid = [0, 1, 2, 3, 'C', 4, 5, 6, 7].map(x => x === 'C' ? centre : (() => {
+    const idx = x;
+    return `<button class="mcell ${mFilledCell(subs[idx]) ? 'filled' : ''}" data-act="m-cell" data-i="${i}" data-k="${idx}">
+      <span class="mtxt">${esc((subs[idx] && subs[idx].t) || '')}</span></button>`;
+  })()).join('');
+  return `<div class="card">
+    <div class="between" style="margin-bottom:12px">
+      <button class="btn sm ghost" data-act="m-back">← All themes</button>
+      <div class="tiny">${i + 1} of 8</div>
+    </div>
+    <div class="mgrid">${grid}</div>
+    <div class="row" style="gap:8px;margin-top:12px">
+      <button class="btn sm ghost grow" data-act="m-rename" data-i="${i}">Rename theme</button>
+      ${theme.goal ? `<button class="btn sm grow" data-act="goal-edit" data-id="${theme.goal}">Open goal</button>` : ''}
+    </div>
+  </div>`;
+}
+function sheetMandalaText(title, value, onSave, hint) {
+  openSheet(title, `
+    <p class="sub" style="margin-bottom:12px">${hint || 'Short and specific. A few words is enough.'}</p>
+    <textarea class="i" id="mta" rows="3" maxlength="70" placeholder="Write it in your own words">${esc(value || '')}</textarea>
+    <button class="btn block" id="mtaSave" style="margin-top:12px">Save</button>
+    ${value ? '<button class="btn block ghost" id="mtaClear" style="margin-top:8px">Clear</button>' : ''}`);
+  $('#mtaSave').addEventListener('click', () => { onSave($('#mta').value.trim()); closeSheet(); save(); renderGoals(); animateAll(); vibrate(8); });
+  if (value) $('#mtaClear').addEventListener('click', () => { onSave(''); closeSheet(); save(); renderGoals(); vibrate(6); });
+}
+
 function renderGoals() {
   const all = S.goals;
   const active = all.filter(g => goalPct(g) < 1);
@@ -1950,6 +2053,7 @@ function renderGoals() {
   const avg = all.length ? all.reduce((a, g) => a + goalPct(g), 0) / all.length : 0;
 
   $('#s-goals').innerHTML = `
+  ${mandalaHTML()}
   <div class="card glow">
     <div class="between" style="align-items:flex-start">
       <div class="grow">
@@ -2937,6 +3041,27 @@ document.addEventListener('click', e => {
     case 'goal-edit': sheetGoal(id); break;
     case 'goal-plus': bumpGoal(id); break;
     case 'goal-filter': goalFilter = el.dataset.f; renderGoals(); animateAll(); break;
+    case 'm-open': {
+      const i = +el.dataset.i;
+      if (i < 0) { const M = mandala(); sheetMandalaText('2027 theme', M.core, v => { M.core = v; }, 'The one idea the year is built around.'); break; }
+      mZoom = i; renderGoals(); animateAll(); break;
+    }
+    case 'm-back': mZoom = null; renderGoals(); animateAll(); break;
+    case 'm-cell': {
+      const i = +el.dataset.i, k = +el.dataset.k, M = mandala();
+      sheetMandalaText('Cell ' + (k + 1), (M.cells[i][k] || {}).t, v => {
+        M.cells[i][k] = v ? { t: v } : null;
+      });
+      break;
+    }
+    case 'm-rename': {
+      const i = +el.dataset.i, M = mandala();
+      sheetMandalaText('Theme ' + (i + 1), (M.themes[i] || {}).t, v => {
+        M.themes[i] = v ? Object.assign({}, M.themes[i] || {}, { t: v }) : null;
+      });
+      break;
+    }
+    case 'm-vault': go('vault'); break;
     case 'del-meal': S.meals = S.meals.filter(m => m.id !== id); save(); render(); toast('Entry removed'); break;
     case 'del-workout': S.workouts = S.workouts.filter(w => w.id !== id); save(); render(); toast('Workout removed'); break;
     case 'water-add': { const k = dayKey(); S.water[k] = clamp(num(S.water[k]) + 1, 0, 20); save(); addXp(2); render(); vibrate(8); break; }
